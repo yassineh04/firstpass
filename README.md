@@ -104,6 +104,15 @@ cd backend
 
 GitHub's webhooks reach it through a smee channel, as described in [docs/github-app-setup.md](docs/github-app-setup.md#7-run-firstpass-locally-and-relay-webhooks-to-it).
 
+The dashboard API is a Spring Boot application, started separately:
+
+```bash
+cd backend
+./gradlew :api:bootRun      # http://127.0.0.1:8081/api/v1/health
+```
+
+Its OpenAPI description is served at `http://127.0.0.1:8081/api/v1/openapi.json`. Errors use Problem Details (RFC 9457), and browsers may call it only from the dashboard's origin, `http://localhost:5173`.
+
 ### Review a patch locally
 
 The `eval` module runs the same review pipeline as the app on a git diff and prints the result as JSON. Paths are relative to the repository root.
