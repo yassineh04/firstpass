@@ -5,6 +5,7 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException
 import software.amazon.awssdk.services.dynamodb.model.DeleteRequest
 import software.amazon.awssdk.services.dynamodb.model.PutRequest
+import software.amazon.awssdk.services.dynamodb.model.ReturnValue
 import software.amazon.awssdk.services.dynamodb.model.WriteRequest
 import java.net.URI
 import java.time.Instant
@@ -40,6 +41,13 @@ class FirstPassTable(
         item: Item,
         now: Instant,
     ): Boolean = putUnless(item, "attribute_not_exists(#pk) OR #expiresAt < :now", mapOf(":now" to Values.expiry(now)))
+
+    /** Deletes the item of [key] and returns what it held, in one call: whoever takes it first is the only one. */
+    internal fun take(key: Item): Item? =
+        client
+            .deleteItem { it.tableName(name).key(key).returnValues(ReturnValue.ALL_OLD) }
+            .takeIf { it.hasAttributes() }
+            ?.attributes()
 
     internal fun delete(key: Item) {
         client.deleteItem { it.tableName(name).key(key) }
