@@ -19,7 +19,8 @@ import kotlin.time.toJavaDuration
 class GitHubApiException(
     val status: Int,
     message: String,
-) : RuntimeException(message)
+    cause: Throwable? = null,
+) : RuntimeException(message, cause)
 
 /** Waits between attempts; replaced by a recorder in tests, so that no test really sleeps. */
 fun interface Pause {

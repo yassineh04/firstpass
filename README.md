@@ -111,7 +111,9 @@ cd backend
 ./gradlew :api:bootRun      # http://127.0.0.1:8081/api/v1/health
 ```
 
-Its OpenAPI description is served at `http://127.0.0.1:8081/api/v1/openapi.json`. Errors use Problem Details (RFC 9457), and browsers may call it only from the dashboard's origin, `http://localhost:5173`.
+Its OpenAPI description is served at `http://127.0.0.1:8081/api/v1/openapi.json`. Errors use Problem Details (RFC 9457) with a stable `code`, and browsers may call it only from the dashboard's origin, `http://localhost:5173`.
+
+Users sign in with GitHub through the app's own user authorization ([ADR 0005](docs/adr/0005-github-app-user-authorization.md)), which needs a callback URL, a client secret and a signing key ([docs/github-app-setup.md](docs/github-app-setup.md#8-sign-in-to-the-dashboard-api)). Every route except the health check, the sign-in routes and the OpenAPI description needs the session token in an `Authorization: Bearer` header ([ADR 0006](docs/adr/0006-session-jwt-in-memory.md)). Signing out deletes the session, so the token stops working at once.
 
 ### Review a patch locally
 

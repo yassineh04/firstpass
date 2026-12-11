@@ -3,35 +3,16 @@ package io.github.yassineh04.firstpass.api
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotBeBlank
-import org.junit.jupiter.api.BeforeEach
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
-import tools.jackson.databind.json.JsonMapper
 
-/** The whole Spring application, with requests sent in memory (MockMvc), without a real server. */
-@SpringBootTest
-class ApiFoundationTest {
-    @Autowired
-    lateinit var context: WebApplicationContext
-
-    private lateinit var mvc: MockMvc
-    private val json = JsonMapper.builder().build()
-
-    @BeforeEach
-    fun setUp() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).build()
-    }
-
+class ApiFoundationTest : ApiTest() {
     @Test
-    fun `answers the health check with the version of the build`() {
+    fun `answers the health check with the version of the build, without a token`() {
         val response = mvc.perform(get("/api/v1/health")).andReturn().response
 
         response.status shouldBe 200
@@ -42,12 +23,21 @@ class ApiFoundationTest {
     }
 
     @Test
-    fun `answers an unknown route with a Problem Details document`() {
-        val response = mvc.perform(get("/api/v1/nothing-here")).andReturn().response
+    fun `answers an unknown route with a Problem Details document, after checking the token`() {
+        val anonymous = mvc.perform(get("/api/v1/nothing-here")).andReturn().response
+        val signedIn =
+            mvc
+                .perform(get("/api/v1/nothing-here").header(HttpHeaders.AUTHORIZATION, "Bearer ${signIn()}"))
+                .andReturn()
+                .response
 
-        response.status shouldBe 404
-        response.contentType shouldBe MediaType.APPLICATION_PROBLEM_JSON_VALUE
-        json.readTree(response.contentAsString).path("status").asInt() shouldBe 404
+        anonymous.status shouldBe 401
+        signedIn.status shouldBe 404
+        signedIn.contentType shouldBe MediaType.APPLICATION_PROBLEM_JSON_VALUE
+        json.readTree(signedIn.contentAsString).let {
+            it.path("status").asInt() shouldBe 404
+            it.path("code").asString() shouldBe "not_found"
+        }
     }
 
     @Test
@@ -76,10 +66,12 @@ class ApiFoundationTest {
     }
 
     @Test
-    fun `publishes its OpenAPI description, with the health route`() {
+    fun `publishes its OpenAPI description, without exposing the session as a parameter`() {
         val response = mvc.perform(get("/api/v1/openapi.json")).andReturn().response
 
         response.status shouldBe 200
         response.contentAsString shouldContain "\"/api/v1/health\""
+        response.contentAsString shouldContain "\"/api/v1/me\""
+        response.contentAsString shouldNotContain "\"name\":\"session\""
     }
 }

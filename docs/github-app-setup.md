@@ -35,7 +35,7 @@ On GitHub: **Settings → Developer settings → GitHub Apps → New GitHub App*
 | --- | --- |
 | GitHub App name | Unique across GitHub, 34 characters at most, for example `FirstPass Dev <your-username>` |
 | Homepage URL | The repository URL |
-| Callback URL | `http://localhost:8080/api/v1/auth/callback` (used by the dashboard sign-in) |
+| Callback URL | `http://127.0.0.1:8081/api/v1/auth/callback` (used by the dashboard sign-in, step 8) |
 | Expire user authorization tokens | Keep selected (GitHub recommends it) |
 | Request user authorization (OAuth) during installation | Not selected |
 | Enable Device Flow | Not selected |
@@ -59,7 +59,7 @@ On GitHub: **Settings → Developer settings → GitHub Apps → New GitHub App*
 Later features need more, and the app settings can be updated then:
 
 - `/firstpass` commands use the **Issue comment** event, which requires at least read access to the **Issues** permission ([webhook events](https://docs.github.com/en/webhooks/webhook-events-and-payloads#issue_comment)). Adding an emoji reaction to a comment requires write access to **Issues**, while a reply comment on a pull request only needs **Pull requests** write ([permissions for GitHub Apps](https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps)).
-- The dashboard sign-in needs a **client secret**, generated in the app settings.
+- The dashboard sign-in needs a **client secret**, generated in the app settings (step 8).
 
 ## 4. Generate the private key
 
@@ -110,3 +110,45 @@ npx smee-client@5.0.0 --url https://smee.io/<your-channel> --target http://local
 Open a pull request on the sandbox repository. The app settings list recent deliveries under **Advanced**, where you can also redeliver one from the last three days.
 
 **Signatures through smee.** smee.io and smee-client read the JSON payload and encode it again before they forward it. The local server still checks GitHub's signature over the bytes it receives, so a delivery whose JSON changes on the way is refused with 401, and the server log says so. Escaped characters and non-ASCII text are the usual cause, so keep the titles and descriptions of test pull requests to plain text. If deliveries keep failing, use a tunnel that forwards the original bytes instead of smee, such as a Cloudflare quick tunnel (`cloudflared tunnel --url http://localhost:8080`), and set the app's webhook URL to the tunnel address followed by `/webhook`. That address changes each time the tunnel starts.
+
+## 8. Sign in to the dashboard API
+
+The dashboard API signs users in with the app's own user authorization ([ADR 0005](adr/0005-github-app-user-authorization.md)). It needs three more settings.
+
+1. In the app settings, on the **General** page, set the **Callback URL** to `http://127.0.0.1:8081/api/v1/auth/callback`, then save. GitHub compares it with the URL the API sends, port included, so replace an older value such as `http://localhost:8080/...` ([GitHub docs](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/about-the-user-authorization-callback-url)).
+2. On the same page, under **Client secrets**, select **Generate a new client secret**. GitHub shows it only once: put it in `.env` as `GITHUB_CLIENT_SECRET`.
+3. Generate the signing key of the session tokens and put it in `.env` as `FIRSTPASS_JWT_SIGNING_KEY`. In Git Bash:
+
+   ```bash
+   openssl rand -base64 32
+   ```
+
+   Or in Windows PowerShell:
+
+   ```powershell
+   $bytes = New-Object byte[] 32
+   [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+   [Convert]::ToBase64String($bytes)
+   ```
+
+Start DynamoDB Local and the API:
+
+```bash
+docker compose up -d
+cd backend
+./gradlew :api:bootRun
+```
+
+Open `http://127.0.0.1:8081/api/v1/auth/login` in a browser. GitHub asks you to authorize the app the first time, then sends you back to the API, which redirects to the dashboard at `http://localhost:5173/#/auth?code=...`. Until the dashboard exists, the browser cannot open that page: the code in the address bar shows that the sign-in worked. An address ending in `error=...` names what went wrong (`invalid_state`, `denied`, `missing_code` or `github_unavailable`).
+
+The code works once, within 60 seconds. To try the session token by hand, trade the code for it in Windows PowerShell; the token stays in a variable and is never printed:
+
+```powershell
+$api = 'http://127.0.0.1:8081/api/v1'
+$signedIn = Invoke-RestMethod -Method Post -Uri "$api/auth/exchange" -ContentType 'application/json' -Body (@{ code = '<code>' } | ConvertTo-Json)
+$auth = @{ Authorization = "Bearer $($signedIn.token)" }
+Invoke-RestMethod -Uri "$api/me" -Headers $auth
+Invoke-RestMethod -Method Post -Uri "$api/auth/logout" -Headers $auth
+```
+
+After the logout, the same token is refused with 401.
