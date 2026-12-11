@@ -22,7 +22,17 @@ dependencies {
     // The OpenAPI description, from which the dashboard's TypeScript types are generated (Apache-2.0;
     // alternative: an OpenAPI file written by hand, which drifts from the code).
     implementation(libs.springdoc.openapi.webmvc.api)
+    // Session JWTs (design 9, ADR 0006): Spring Security checks each request, and Nimbus JOSE + JWT
+    // signs and verifies the tokens (both Apache-2.0; alternative: a hand-written HMAC filter, easy
+    // to get wrong).
+    implementation(libs.spring.boot.starter.security.oauth2.resource.server)
     testImplementation(libs.spring.boot.starter.webmvc.test)
+    testImplementation(libs.spring.boot.starter.security.oauth2.resource.server.test)
+}
+
+// The .env file is read from the repository root, as local-dev does.
+tasks.named<JavaExec>("bootRun") {
+    workingDir = rootDir.parentFile
 }
 
 springBoot {
