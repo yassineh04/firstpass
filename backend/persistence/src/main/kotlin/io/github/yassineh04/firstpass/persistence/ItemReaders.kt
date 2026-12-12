@@ -17,6 +17,8 @@ internal fun Item.flag(name: String): Boolean = this[name]?.bool() ?: false
 
 internal fun Item.instantOrNull(name: String): Instant? = stringOrNull(name)?.let(Instant::parse)
 
+internal fun Item.instant(name: String): Instant = instantOrNull(name) ?: throw CorruptItemException(name)
+
 /** A string set left out because it was empty reads as an empty set. */
 internal fun Item.stringSet(name: String): Set<String> =
     this[name]

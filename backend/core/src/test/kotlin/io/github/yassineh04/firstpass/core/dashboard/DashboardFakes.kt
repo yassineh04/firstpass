@@ -1,8 +1,10 @@
 package io.github.yassineh04.firstpass.core.dashboard
 
 import io.github.yassineh04.firstpass.core.store.FileSettingsSnapshot
+import io.github.yassineh04.firstpass.core.store.FindingRecord
 import io.github.yassineh04.firstpass.core.store.InstallationRecord
 import io.github.yassineh04.firstpass.core.store.RepositoryRecord
+import io.github.yassineh04.firstpass.core.store.ReviewRunRecord
 import io.github.yassineh04.firstpass.core.store.SavedSettings
 
 /** The dashboard's view of the table, in memory; [gone] repositories vanish just before a save. */
@@ -53,4 +55,40 @@ internal class MemorySettingsEditorStore : SettingsEditorStore {
     }
 
     override fun fileSettings(repoId: Long) = files[repoId]
+}
+
+/** Review runs and findings in memory, paged like a DynamoDB query: a full page always has a next cursor. */
+internal class MemoryReviewHistoryStore : ReviewHistoryStore {
+    val runs = mutableListOf<ReviewRunRecord>()
+    val findings = mutableMapOf<String, List<FindingRecord>>()
+
+    /** The page sizes asked for, the runs looked up by id, and the runs whose findings were read. */
+    val limits = mutableListOf<Int>()
+    val lookups = mutableListOf<String>()
+    val findingReads = mutableListOf<String>()
+
+    override fun runs(
+        repoId: Long,
+        after: RunCursor?,
+        limit: Int,
+    ): RunPage {
+        limits += limit
+        val newestFirst =
+            runs
+                .filter { it.repoId == repoId }
+                .sortedWith(compareByDescending<ReviewRunRecord> { it.receivedAt }.thenByDescending { it.runId })
+        val start = if (after == null) 0 else newestFirst.indexOfFirst { RunCursor.of(it) == after } + 1
+        val page = newestFirst.drop(start).take(limit)
+        return RunPage(page, page.lastOrNull()?.takeIf { page.size == limit }?.let(RunCursor::of))
+    }
+
+    override fun run(runId: String): ReviewRunRecord? {
+        lookups += runId
+        return runs.find { it.runId == runId }
+    }
+
+    override fun findings(runId: String): List<FindingRecord> {
+        findingReads += runId
+        return findings[runId].orEmpty()
+    }
 }

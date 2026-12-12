@@ -1,5 +1,6 @@
 package io.github.yassineh04.firstpass.persistence
 
+import io.github.yassineh04.firstpass.core.dashboard.RunCursor
 import io.github.yassineh04.firstpass.core.finding.Category
 import io.github.yassineh04.firstpass.core.finding.Finding
 import io.github.yassineh04.firstpass.core.finding.Severity
@@ -8,15 +9,19 @@ import io.github.yassineh04.firstpass.core.store.FindingRecord
 import io.github.yassineh04.firstpass.core.store.ReviewRunRecord
 import io.github.yassineh04.firstpass.core.store.RunStatus
 import io.github.yassineh04.firstpass.core.webhook.ReviewTrigger
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
+import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneOffset
 
 class DynamoReviewRunStoreTest {
     private val table = DynamoLocal.freshTable()
-    private val store = DynamoReviewRunStore(table)
+    private val store = DynamoReviewRunStore(table, Clock.fixed(T0.plus(Duration.ofDays(1)), ZoneOffset.UTC))
 
     private fun run(
         runId: String = "delivery-1",
@@ -71,7 +76,7 @@ class DynamoReviewRunStoreTest {
         item.getValue("usage").l().map { it.m().getValue("provider").s() } shouldContainExactly listOf("gemini", "groq")
         item.long("expiresAt") shouldBe T0.plus(Duration.ofDays(180)).epochSecond
 
-        val stored = table.items("RUN#delivery-1")
+        val stored = table.items("RUN#delivery-1", "FINDING#")
         stored.map { it.string("sk") } shouldContainExactly (0 until 30).map { "FINDING#" + "$it".padStart(3, '0') }
         stored.first().string("suggestion") shouldBe "val x = 1"
         stored.first().int("startLine") shouldBe 10
@@ -105,6 +110,48 @@ class DynamoReviewRunStoreTest {
         store.save(run().copy(status = RunStatus.NOTHING_NEW), findings("delivery-1", 2))
 
         table.items("REPO#7", "RUN#").single().string("status") shouldBe "NOTHING_NEW"
-        table.items("RUN#delivery-1").map { it.string("sk") } shouldContainExactly listOf("FINDING#000", "FINDING#001")
+        table.items("RUN#delivery-1").map { it.string("sk") } shouldContainExactly
+            listOf("FINDING#000", "FINDING#001", "META")
+    }
+
+    @Test
+    fun `finds a run from its id alone, through its pointer, then reads its findings back in order`() {
+        store.save(run(), findings("delivery-1", 3))
+
+        table.items("RUN#delivery-1", "META").single().let {
+            it.long("repoId") shouldBe 7
+            it.string("runKey") shouldBe "RUN#2026-11-09T10:00:00.000Z#delivery-1"
+            it.long("expiresAt") shouldBe T0.plus(Duration.ofDays(180)).epochSecond
+        }
+        store.run("delivery-1") shouldBe run()
+        store.findings("delivery-1") shouldBe findings("delivery-1", 3)
+        store.run("unknown").shouldBeNull()
+        store.findings("unknown").shouldBeEmpty()
+    }
+
+    @Test
+    fun `lists the runs of one repository newest first, a page at a time`() {
+        (0 until 5).forEach { store.save(run("run-$it", T0.plusSeconds(it.toLong())), emptyList()) }
+        store.save(run("elsewhere", T0.plusSeconds(60)).copy(repoId = 9), emptyList())
+
+        val first = store.runs(7, after = null, limit = 2)
+        val second = store.runs(7, after = first.next, limit = 2)
+        val last = store.runs(7, after = second.next, limit = 2)
+
+        first.runs.map { it.runId } shouldContainExactly listOf("run-4", "run-3")
+        first.next shouldBe RunCursor(T0.plusSeconds(3), "run-3")
+        second.runs.map { it.runId } shouldContainExactly listOf("run-2", "run-1")
+        last.runs.map { it.runId } shouldContainExactly listOf("run-0")
+        last.next.shouldBeNull()
+        first.runs.first() shouldBe run("run-4", T0.plusSeconds(4))
+    }
+
+    @Test
+    fun `hides a run past its expiry, before DynamoDB's TTL deletes it`() {
+        store.save(run(), findings("delivery-1", 1))
+        val later = DynamoReviewRunStore(table, Clock.fixed(T0.plus(Duration.ofDays(181)), ZoneOffset.UTC))
+
+        later.runs(7, after = null, limit = 20).runs.shouldBeEmpty()
+        later.run("delivery-1").shouldBeNull()
     }
 }

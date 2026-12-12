@@ -119,6 +119,8 @@ Once signed in, a user sees the installations FirstPass has recorded among their
 
 The settings page of a repository shows every setting, its value and where it comes from: the default, the dashboard or the `.firstpass.yml` file, which always wins. An admin saves dashboard settings with the keys and values of that file, under the same rules. A wrong setting refuses the whole save and every error is listed. The file's values come from a copy that the review worker keeps at each review, so the API never holds the app's private key ([ADR 0017](docs/adr/0017-dashboard-settings-with-file-rules.md)).
 
+The review history of a repository lists its reviews newest first, 20 per page, with a link to each pull request. The detail of a review lists its findings, each with a link to its line in the reviewed commit. Reviews and findings are kept 180 days.
+
 ### Review a patch locally
 
 The `eval` module runs the same review pipeline as the app on a git diff and prints the result as JSON. Paths are relative to the repository root.

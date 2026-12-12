@@ -3,8 +3,10 @@ package io.github.yassineh04.firstpass.api
 import io.github.yassineh04.firstpass.core.auth.SignInStore
 import io.github.yassineh04.firstpass.core.dashboard.DashboardStore
 import io.github.yassineh04.firstpass.core.dashboard.ReviewCounts
+import io.github.yassineh04.firstpass.core.dashboard.ReviewHistoryStore
 import io.github.yassineh04.firstpass.core.dashboard.SettingsEditorStore
 import io.github.yassineh04.firstpass.persistence.DynamoInstallationStore
+import io.github.yassineh04.firstpass.persistence.DynamoReviewRunStore
 import io.github.yassineh04.firstpass.persistence.DynamoSettingsStore
 import io.github.yassineh04.firstpass.persistence.DynamoSignInStore
 import io.github.yassineh04.firstpass.persistence.DynamoUsageStore
@@ -12,6 +14,7 @@ import io.github.yassineh04.firstpass.persistence.FirstPassTable
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Lazy
+import java.time.Clock
 
 /** The stores of the API, all on the single FirstPass table (design 8). */
 @Configuration
@@ -43,6 +46,13 @@ class StorageConfiguration(
 
     @Bean
     fun dashboardStore(table: FirstPassTable): DashboardStore = DynamoInstallationStore(table)
+
+    /** Reads the review runs the worker wrote; the clock hides the expired ones. */
+    @Bean
+    fun reviewHistoryStore(
+        table: FirstPassTable,
+        clock: Clock,
+    ): ReviewHistoryStore = DynamoReviewRunStore(table, clock)
 
     @Bean
     fun settingsEditorStore(table: FirstPassTable): SettingsEditorStore = DynamoSettingsStore(table)

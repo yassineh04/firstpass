@@ -55,3 +55,35 @@ internal fun FirstPassTable.updateIfPresent(
         false
     }
 }
+
+/** One page of a query, and the sort key of the last item evaluated when DynamoDB stopped at the page's end. */
+internal data class QueryPage(
+    val items: List<Item>,
+    val lastSortKey: String?,
+)
+
+/**
+ * At most [limit] items of partition [pk] whose sort key starts with [skPrefix], in descending
+ * order of sort key, starting after the item of sort key [afterSortKey]. Eventually consistent:
+ * half the read capacity of a strongly consistent query.
+ */
+internal fun FirstPassTable.queryPageDescending(
+    pk: String,
+    skPrefix: String,
+    limit: Int,
+    afterSortKey: String?,
+): QueryPage {
+    val response =
+        client.query { request ->
+            request
+                .tableName(name)
+                .keyConditionExpression("#pk = :pk AND begins_with(#sk, :prefix)")
+                .expressionAttributeNames(mapOf("#pk" to Attr.PK, "#sk" to Attr.SK))
+                .expressionAttributeValues(mapOf(":pk" to Values.s(pk), ":prefix" to Values.s(skPrefix)))
+                .scanIndexForward(false)
+                .limit(limit)
+            if (afterSortKey != null) request.exclusiveStartKey(Keys.of(pk, afterSortKey))
+        }
+    val last = response.lastEvaluatedKey().takeIf { response.hasLastEvaluatedKey() && it.isNotEmpty() }
+    return QueryPage(response.items(), last?.get(Attr.SK)?.s())
+}
