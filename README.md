@@ -115,6 +115,8 @@ Its OpenAPI description is served at `http://127.0.0.1:8081/api/v1/openapi.json`
 
 Users sign in with GitHub through the app's own user authorization ([ADR 0005](docs/adr/0005-github-app-user-authorization.md)), which needs a callback URL, a client secret and a signing key ([docs/github-app-setup.md](docs/github-app-setup.md#8-sign-in-to-the-dashboard-api)). Every route except the health check, the sign-in routes and the OpenAPI description needs the session token in an `Authorization: Bearer` header ([ADR 0006](docs/adr/0006-session-jwt-in-memory.md)). Signing out deletes the session, so the token stops working at once.
 
+Once signed in, a user sees the installations FirstPass has recorded among theirs, the repositories they can reach with their permission on each, and today's reviews against the daily limit. Only an admin of a repository can enable or disable it. A private repository stays disabled until an admin enables it with an explicit `"consent": true`, and FirstPass records who consented and when. Permissions come from GitHub at sign-in and last as long as the session (1 hour).
+
 ### Review a patch locally
 
 The `eval` module runs the same review pipeline as the app on a git diff and prints the result as JSON. Paths are relative to the repository root.

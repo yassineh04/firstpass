@@ -40,7 +40,7 @@ class DynamoInstallationStoreTest {
 
     @Test
     fun `adds a repository only once, so that a recorded consent is never lost`() {
-        val consented = RepositoryRecord(42, secret, enabled = true, consentAt = T0)
+        val consented = RepositoryRecord(42, secret, enabled = true, consentAt = T0, consentBy = "octocat")
 
         store.addRepository(consented) shouldBe true
         store.addRepository(RepositoryRecord(42, secret, enabled = false, consentAt = null)) shouldBe false
@@ -69,6 +69,50 @@ class DynamoInstallationStoreTest {
                         .expressionAttributeValues(mapOf(":id" to Values.s("REPO#8")))
                 }.items()
         byId.single().string("fullName") shouldBe "octo/secret"
+    }
+
+    @Test
+    fun `reads several installations in one call, leaving out the unknown ones`() {
+        val octo = InstallationRecord(42, "octo", "Organization", suspended = false)
+        val other = InstallationRecord(43, "other", "User", suspended = true)
+        store.saveInstallation(octo)
+        store.saveInstallation(other)
+
+        store.installations(listOf(42, 43, 44)) shouldContainExactlyInAnyOrder listOf(octo, other)
+        store.installations(emptyList()).shouldBeEmpty()
+    }
+
+    @Test
+    fun `finds a repository by its id alone, through GSI1`() {
+        store.addRepository(RepositoryRecord(42, sandbox, enabled = true, consentAt = null))
+        store.addRepository(RepositoryRecord(42, secret, enabled = false, consentAt = null))
+
+        store.repository(8) shouldBe RepositoryRecord(42, secret, enabled = false, consentAt = null)
+        store.repository(99).shouldBeNull()
+    }
+
+    @Test
+    fun `saves the status and the consent of a repository, and keeps the consent when it is disabled`() {
+        val recorded = RepositoryRecord(42, secret, enabled = false, consentAt = null)
+        store.addRepository(recorded)
+        val consented = recorded.copy(enabled = true, consentAt = T0, consentBy = "octocat")
+
+        store.saveStatus(consented) shouldBe true
+        store.repository(42, 8) shouldBe consented
+
+        store.saveStatus(consented.copy(enabled = false, consentAt = null, consentBy = null)) shouldBe true
+        store.repository(42, 8) shouldBe consented.copy(enabled = false)
+    }
+
+    @Test
+    fun `never creates a repository again when saving its status`() {
+        store.addRepository(RepositoryRecord(42, sandbox, enabled = true, consentAt = null))
+        store.purgeRepository(42, 7)
+
+        store.saveStatus(RepositoryRecord(42, sandbox, enabled = false, consentAt = null)) shouldBe false
+
+        store.repository(42, 7).shouldBeNull()
+        store.repository(7).shouldBeNull()
     }
 
     @Test

@@ -4,24 +4,18 @@ import io.github.yassineh04.firstpass.core.auth.GitHubUser
 import io.github.yassineh04.firstpass.core.auth.RepoPermission
 import io.github.yassineh04.firstpass.core.auth.Session
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.longs.shouldBeInRange
 import io.kotest.matchers.maps.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
-import org.springframework.mock.web.MockHttpServletResponse
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm
-import org.springframework.security.oauth2.jwt.JwsHeader
-import org.springframework.security.oauth2.jwt.JwtClaimsSet
-import org.springframework.security.oauth2.jwt.JwtEncoderParameters
-import org.springframework.security.oauth2.jwt.NimbusJwtEncoder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import java.security.SecureRandom
 import java.time.Instant
 import java.util.Base64
-import javax.crypto.spec.SecretKeySpec
 
 class SignInRoutesTest : ApiTest() {
     @Test
@@ -85,8 +79,10 @@ class SignInRoutesTest : ApiTest() {
         header.path("alg").asString() shouldBe "HS256"
         claims.path("sub").asString() shouldBe "5"
         claims.path("login").asString() shouldBe "octocat"
-        store.sessions.containsKey(claims.path("jti").asString()) shouldBe true
-        (claims.path("exp").asLong() - claims.path("iat").asLong()) shouldBe 3600
+        // The token ends with its session, opened at the callback a moment before the token was issued.
+        val session = store.sessions.getValue(claims.path("jti").asString())
+        claims.path("exp").asLong() shouldBe session.expiresAt.epochSecond
+        (claims.path("exp").asLong() - claims.path("iat").asLong()) shouldBeInRange 3590L..3600L
 
         val profile = me(signedIn.path("token").asString())
         profile.status shouldBe 200
@@ -149,33 +145,6 @@ class SignInRoutesTest : ApiTest() {
         problem(mvc.perform(get("/api/v1/auth/exchange")).andReturn().response, 405, "method_not_allowed")
     }
 
-    private fun claims(
-        sessionId: String,
-        subject: String,
-        issuedAt: Instant = Instant.now(),
-        expiresAt: Instant = issuedAt.plusSeconds(600),
-    ): JwtClaimsSet =
-        JwtClaimsSet
-            .builder()
-            .subject(subject)
-            .id(sessionId)
-            .issuedAt(issuedAt)
-            .expiresAt(expiresAt)
-            .build()
-
-    private fun sign(
-        key: ByteArray,
-        claims: JwtClaimsSet,
-    ): String {
-        val encoder =
-            NimbusJwtEncoder
-                .withSecretKey(
-                    SecretKeySpec(key, "HmacSHA256"),
-                ).algorithm(MacAlgorithm.HS256)
-                .build()
-        return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).tokenValue
-    }
-
     /** Signs in and returns the session it opened. */
     private fun newSession(): Session {
         val before = store.sessions.keys.toSet()
@@ -185,17 +154,4 @@ class SignInRoutesTest : ApiTest() {
 
     private fun me(token: String) =
         mvc.perform(get("/api/v1/me").header(HttpHeaders.AUTHORIZATION, "Bearer $token")).andReturn().response
-
-    private fun problem(
-        response: MockHttpServletResponse,
-        status: Int,
-        code: String,
-    ) {
-        response.status shouldBe status
-        response.contentType shouldBe MediaType.APPLICATION_PROBLEM_JSON_VALUE
-        body(response.contentAsString).let {
-            it.path("status").asInt() shouldBe status
-            it.path("code").asString() shouldBe code
-        }
-    }
 }

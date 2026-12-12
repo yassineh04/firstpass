@@ -18,13 +18,14 @@ data class InstallationRecord(
 
 /**
  * A repository an installation may read. A private repository is created disabled; only an admin's
- * recorded consent ([consentAt]) lets it be reviewed (FR-03).
+ * recorded consent ([consentAt], given by the GitHub user [consentBy]) lets it be reviewed (FR-03).
  */
 data class RepositoryRecord(
     val installationId: Long,
     val repository: RepositoryRef,
     val enabled: Boolean,
     val consentAt: Instant?,
+    val consentBy: String? = null,
 ) {
     val reviewable: Boolean get() = enabled && (!repository.private || consentAt != null)
 }

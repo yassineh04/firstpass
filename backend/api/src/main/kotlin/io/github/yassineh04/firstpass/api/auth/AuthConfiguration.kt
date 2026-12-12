@@ -7,8 +7,6 @@ import io.github.yassineh04.firstpass.core.auth.SignInStore
 import io.github.yassineh04.firstpass.github.GitHubHttp
 import io.github.yassineh04.firstpass.github.GitHubUserClient
 import io.github.yassineh04.firstpass.github.UserAuthCredentials
-import io.github.yassineh04.firstpass.persistence.DynamoSignInStore
-import io.github.yassineh04.firstpass.persistence.FirstPassTable
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm
@@ -29,21 +27,6 @@ class AuthConfiguration(
 
     @Bean
     fun clock(): Clock = Clock.systemUTC()
-
-    @Bean
-    fun signInStore(): SignInStore {
-        val dynamo = properties.dynamodb
-        val table =
-            FirstPassTable.fromSettings(
-                mapOf(
-                    "DYNAMODB_ENDPOINT" to dynamo.endpoint,
-                    "DYNAMODB_TABLE" to dynamo.table,
-                ),
-            )
-        // Local only: on AWS, Terraform creates the table.
-        if (dynamo.endpoint.isNotBlank()) table.createIfMissing()
-        return DynamoSignInStore(table)
-    }
 
     @Bean
     fun gitHubUsers(): GitHubUserPort {
