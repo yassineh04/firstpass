@@ -12,10 +12,15 @@ import io.github.yassineh04.firstpass.core.auth.SignInStore
 import io.github.yassineh04.firstpass.core.auth.UserToken
 import io.github.yassineh04.firstpass.core.dashboard.DashboardStore
 import io.github.yassineh04.firstpass.core.dashboard.ReviewCounts
+import io.github.yassineh04.firstpass.core.dashboard.ReviewHistoryStore
+import io.github.yassineh04.firstpass.core.dashboard.RunCursor
+import io.github.yassineh04.firstpass.core.dashboard.RunPage
 import io.github.yassineh04.firstpass.core.dashboard.SettingsEditorStore
 import io.github.yassineh04.firstpass.core.store.FileSettingsSnapshot
+import io.github.yassineh04.firstpass.core.store.FindingRecord
 import io.github.yassineh04.firstpass.core.store.InstallationRecord
 import io.github.yassineh04.firstpass.core.store.RepositoryRecord
+import io.github.yassineh04.firstpass.core.store.ReviewRunRecord
 import io.github.yassineh04.firstpass.core.store.SavedSettings
 import io.github.yassineh04.firstpass.core.webhook.RepositoryRef
 import io.github.yassineh04.firstpass.github.GitHubApiException
@@ -49,6 +54,7 @@ import java.security.SecureRandom
 import java.time.Instant
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import javax.crypto.spec.SecretKeySpec
 
 /**
@@ -75,6 +81,9 @@ abstract class ApiTest {
     @TestBean
     lateinit var settingsEditorStore: SettingsEditorStore
 
+    @TestBean
+    lateinit var reviewHistoryStore: ReviewHistoryStore
+
     protected lateinit var mvc: MockMvc
     protected val json: JsonMapper = JsonMapper.builder().build()
     protected val github get() = gitHubUsers as FakeGitHubUsers
@@ -82,6 +91,7 @@ abstract class ApiTest {
     protected val dashboard get() = dashboardStore as MemoryDashboardStore
     protected val counts get() = reviewCounts as MemoryReviewCounts
     protected val repositorySettings get() = settingsEditorStore as MemorySettingsEditorStore
+    protected val history get() = reviewHistoryStore as MemoryReviewHistoryStore
 
     @BeforeEach
     fun setUpMvc() {
@@ -91,6 +101,8 @@ abstract class ApiTest {
         counts.reviews.clear()
         repositorySettings.saved.clear()
         repositorySettings.files.clear()
+        history.runs.clear()
+        history.findings.clear()
     }
 
     /** The state GitHub would send back: the one in the authorization URL the API redirected to. */
@@ -197,6 +209,9 @@ abstract class ApiTest {
 
         @JvmStatic
         fun settingsEditorStore(): SettingsEditorStore = MemorySettingsEditorStore()
+
+        @JvmStatic
+        fun reviewHistoryStore(): ReviewHistoryStore = MemoryReviewHistoryStore()
 
         /** The signing key of this test run, drawn once, so that tests can also sign tokens of their own. */
         val signingKey: ByteArray = ByteArray(32).also(SecureRandom()::nextBytes)
@@ -319,4 +334,25 @@ class MemorySettingsEditorStore : SettingsEditorStore {
     }
 
     override fun fileSettings(repoId: Long) = files[repoId]
+}
+
+/** Review runs and findings in memory; a full page has a next cursor, as with DynamoDB. */
+class MemoryReviewHistoryStore : ReviewHistoryStore {
+    val runs = CopyOnWriteArrayList<ReviewRunRecord>()
+    val findings = ConcurrentHashMap<String, List<FindingRecord>>()
+
+    override fun runs(
+        repoId: Long,
+        after: RunCursor?,
+        limit: Int,
+    ): RunPage {
+        val newestFirst = runs.filter { it.repoId == repoId }.sortedByDescending { it.receivedAt }
+        val start = if (after == null) 0 else newestFirst.indexOfFirst { RunCursor.of(it) == after } + 1
+        val page = newestFirst.drop(start).take(limit)
+        return RunPage(page, page.lastOrNull()?.takeIf { page.size == limit }?.let(RunCursor::of))
+    }
+
+    override fun run(runId: String) = runs.find { it.runId == runId }
+
+    override fun findings(runId: String) = findings[runId].orEmpty()
 }

@@ -168,7 +168,17 @@ Read the settings of a repository, each with its source (`DEFAULT`, `DASHBOARD` 
 Invoke-RestMethod -Method Put -Uri "$api/repos/<repository id>/settings" -Headers $auth -ContentType 'application/json' -Body (@{ language = 'fr'; max_comments = 5 } | ConvertTo-Json)
 ```
 
-The `file` member stays empty until FirstPass has reviewed a pull request of that repository: the review worker keeps a copy of the file it reads at each review. A wrong setting answers 400 with the code `invalid_settings`. To end the session:
+The `file` member stays empty until FirstPass has reviewed a pull request of that repository: the review worker keeps a copy of the file it reads at each review. A wrong setting answers 400 with the code `invalid_settings`.
+
+Once FirstPass has reviewed a pull request of the repository, list its reviews, then open one with its `runId`. Each finding has a `url` to its line in the reviewed commit:
+
+```powershell
+$page = Invoke-RestMethod -Uri "$api/repos/<repository id>/reviews" -Headers $auth
+$page.reviews | Select-Object runId, pullRequest, status, findingsPosted
+(Invoke-RestMethod -Uri "$api/reviews/<run id>" -Headers $auth).findings | Select-Object severity, title, url
+```
+
+When `$page.next` is not empty, the next page is `"$api/repos/<repository id>/reviews?cursor=$($page.next)"`. To end the session:
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri "$api/auth/logout" -Headers $auth

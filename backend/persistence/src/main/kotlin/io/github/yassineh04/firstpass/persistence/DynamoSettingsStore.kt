@@ -64,7 +64,7 @@ class DynamoSettingsStore(
         table.get(Keys.of(Keys.repository(repoId), FILE_SETTINGS))?.let {
             FileSettingsSnapshot(
                 ref = it.string("ref"),
-                readAt = it.instantOrNull("readAt") ?: throw CorruptItemException("readAt"),
+                readAt = it.instant("readAt"),
                 overrides = if (it.flag("found")) overridesOf(it) else null,
                 issues = it["issues"]?.l().orEmpty().map { issue -> issueOf(issue.m()) },
             )

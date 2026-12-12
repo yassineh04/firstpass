@@ -91,7 +91,7 @@ object WorkerFactory {
                     github,
                     reviewers,
                     states,
-                    DynamoReviewRunStore(table),
+                    DynamoReviewRunStore(table, clock),
                     usage,
                     quota,
                     clock,

@@ -122,7 +122,7 @@ class DynamoInstallationStoreTest {
         val clock = Clock.fixed(T0, ZoneOffset.UTC)
         val settings = DynamoSettingsStore(table)
         val states = DynamoPullRequestStateStore(table, clock)
-        val runs = DynamoReviewRunStore(table)
+        val runs = DynamoReviewRunStore(table, clock)
         listOf(sandbox, RepositoryRef(9, "octo/kept", false)).forEach {
             store.addRepository(RepositoryRecord(42, it, enabled = true, consentAt = null))
             settings.save(it.id, SavedSettings(SettingsOverrides(maxComments = 3)))
@@ -143,7 +143,7 @@ class DynamoInstallationStoreTest {
         table.items("RUN#run-b").shouldBeEmpty()
         store.repository(42, 9).shouldNotBeNull()
         table.items("REPO#9") shouldHaveSize 4
-        table.items("RUN#run-c") shouldHaveSize 2
+        table.items("RUN#run-c") shouldHaveSize 3
     }
 
     @Test
