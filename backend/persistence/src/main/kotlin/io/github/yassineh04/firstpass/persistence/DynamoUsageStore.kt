@@ -1,5 +1,6 @@
 package io.github.yassineh04.firstpass.persistence
 
+import io.github.yassineh04.firstpass.core.dashboard.ReviewCounts
 import io.github.yassineh04.firstpass.core.review.ProviderUsage
 import io.github.yassineh04.firstpass.core.store.UsageStore
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException
@@ -12,12 +13,14 @@ import java.time.ZoneOffset
  * kept 35 days. Every change is a single atomic UpdateItem with ADD, so that two jobs running at
  * once can never both take the last review of the day.
  *
- * [providers] are the names of the configured providers, read together by [providerTokens].
+ * [providers] are the names of the configured providers, read together by [providerTokens]. The
+ * dashboard only reads the review counters ([reviews]).
  */
 class DynamoUsageStore(
     private val table: FirstPassTable,
     private val providers: List<String>,
-) : UsageStore {
+) : UsageStore,
+    ReviewCounts {
     override fun reserveReview(
         installationId: Long,
         day: String,
@@ -39,6 +42,14 @@ class DynamoUsageStore(
         } catch (_: ConditionalCheckFailedException) {
             false
         }
+
+    override fun reviews(
+        installationIds: Collection<Long>,
+        day: String,
+    ): Map<Long, Int> =
+        table
+            .getAll(installationIds.map { Keys.of(installation(it), dayKey(day)) })
+            .associate { it.string(Attr.PK).removePrefix(INSTALLATION_PREFIX).toLong() to it.counter(REVIEWS) }
 
     override fun globalLlmCalls(day: String): Int = table.get(Keys.of(GLOBAL, dayKey(day)))?.counter(LLM_CALLS) ?: 0
 
@@ -90,7 +101,7 @@ class DynamoUsageStore(
         }
     }
 
-    private fun installation(installationId: Long) = "USAGE#$installationId"
+    private fun installation(installationId: Long) = "$INSTALLATION_PREFIX$installationId"
 
     private fun provider(name: String) = "$PROVIDER_PREFIX$name"
 
@@ -106,6 +117,7 @@ class DynamoUsageStore(
         )
 
     private companion object {
+        const val INSTALLATION_PREFIX = "USAGE#"
         const val GLOBAL = "USAGE#GLOBAL"
         const val PROVIDER_PREFIX = "USAGE#PROVIDER#"
         const val REVIEWS = "reviews"

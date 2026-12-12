@@ -10,6 +10,10 @@ import io.github.yassineh04.firstpass.core.auth.RepoPermission
 import io.github.yassineh04.firstpass.core.auth.Session
 import io.github.yassineh04.firstpass.core.auth.SignInStore
 import io.github.yassineh04.firstpass.core.auth.UserToken
+import io.github.yassineh04.firstpass.core.dashboard.DashboardStore
+import io.github.yassineh04.firstpass.core.dashboard.ReviewCounts
+import io.github.yassineh04.firstpass.core.store.InstallationRecord
+import io.github.yassineh04.firstpass.core.store.RepositoryRecord
 import io.github.yassineh04.firstpass.core.webhook.RepositoryRef
 import io.github.yassineh04.firstpass.github.GitHubApiException
 import io.kotest.matchers.shouldBe
@@ -18,6 +22,12 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
+import org.springframework.mock.web.MockHttpServletResponse
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm
+import org.springframework.security.oauth2.jwt.JwsHeader
+import org.springframework.security.oauth2.jwt.JwtClaimsSet
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
@@ -33,8 +43,10 @@ import tools.jackson.databind.json.JsonMapper
 import java.net.URI
 import java.net.URLDecoder
 import java.security.SecureRandom
+import java.time.Instant
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * The whole Spring application with its security filters, requests sent in memory (MockMvc). GitHub
@@ -51,15 +63,25 @@ abstract class ApiTest {
     @TestBean
     lateinit var signInStore: SignInStore
 
+    @TestBean
+    lateinit var dashboardStore: DashboardStore
+
+    @TestBean
+    lateinit var reviewCounts: ReviewCounts
+
     protected lateinit var mvc: MockMvc
     protected val json: JsonMapper = JsonMapper.builder().build()
     protected val github get() = gitHubUsers as FakeGitHubUsers
     protected val store get() = signInStore as MemorySignInStore
+    protected val dashboard get() = dashboardStore as MemoryDashboardStore
+    protected val counts get() = reviewCounts as MemoryReviewCounts
 
     @BeforeEach
     fun setUpMvc() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
         github.failing = false
+        dashboard.clear()
+        counts.reviews.clear()
     }
 
     /** The state GitHub would send back: the one in the authorization URL the API redirected to. */
@@ -98,6 +120,53 @@ abstract class ApiTest {
 
     protected fun body(content: String): JsonNode = json.readTree(content)
 
+    /** A token for [session], stored as if the user had signed in with these installations and permissions. */
+    protected fun tokenFor(session: Session): String {
+        store.saveSession(session)
+        return sign(signingKey, claims(session.id, session.user.id.toString(), expiresAt = session.expiresAt))
+    }
+
+    protected fun claims(
+        sessionId: String,
+        subject: String,
+        issuedAt: Instant = Instant.now(),
+        expiresAt: Instant = issuedAt.plusSeconds(600),
+    ): JwtClaimsSet =
+        JwtClaimsSet
+            .builder()
+            .subject(subject)
+            .id(sessionId)
+            .issuedAt(issuedAt)
+            .expiresAt(expiresAt)
+            .build()
+
+    protected fun sign(
+        key: ByteArray,
+        claims: JwtClaimsSet,
+    ): String {
+        val encoder =
+            NimbusJwtEncoder
+                .withSecretKey(
+                    SecretKeySpec(key, "HmacSHA256"),
+                ).algorithm(MacAlgorithm.HS256)
+                .build()
+        return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).tokenValue
+    }
+
+    /** Checks that [response] is a Problem Details document with [status] and the stable [code]. */
+    protected fun problem(
+        response: MockHttpServletResponse,
+        status: Int,
+        code: String,
+    ) {
+        response.status shouldBe status
+        response.contentType shouldBe MediaType.APPLICATION_PROBLEM_JSON_VALUE
+        body(response.contentAsString).let {
+            it.path("status").asInt() shouldBe status
+            it.path("code").asString() shouldBe code
+        }
+    }
+
     private fun query(raw: String): Map<String, String> =
         raw.split('&').associate {
             URLDecoder.decode(it.substringBefore('='), Charsets.UTF_8) to
@@ -110,6 +179,12 @@ abstract class ApiTest {
 
         @JvmStatic
         fun signInStore(): SignInStore = MemorySignInStore()
+
+        @JvmStatic
+        fun dashboardStore(): DashboardStore = MemoryDashboardStore()
+
+        @JvmStatic
+        fun reviewCounts(): ReviewCounts = MemoryReviewCounts()
 
         /** The signing key of this test run, drawn once, so that tests can also sign tokens of their own. */
         val signingKey: ByteArray = ByteArray(32).also(SecureRandom()::nextBytes)
@@ -179,4 +254,40 @@ class MemorySignInStore : SignInStore {
     override fun deleteSession(id: String) {
         sessions.remove(id)
     }
+}
+
+/** Installations and repositories in memory; a status is only saved for a recorded repository. */
+class MemoryDashboardStore : DashboardStore {
+    val installations = ConcurrentHashMap<Long, InstallationRecord>()
+    val repositories = ConcurrentHashMap<Long, RepositoryRecord>()
+
+    fun clear() {
+        installations.clear()
+        repositories.clear()
+    }
+
+    override fun installations(installationIds: Collection<Long>) = installationIds.mapNotNull(installations::get)
+
+    override fun repositories(installationId: Long) = repositories.values.filter { it.installationId == installationId }
+
+    override fun repository(repoId: Long) = repositories[repoId]
+
+    override fun saveStatus(repository: RepositoryRecord): Boolean =
+        repositories.computeIfPresent(repository.repository.id) { _, known ->
+            known.copy(
+                enabled = repository.enabled,
+                consentBy = repository.consentBy ?: known.consentBy,
+                consentAt = repository.consentAt ?: known.consentAt,
+            )
+        } != null
+}
+
+/** Today's review counters, by installation; the day is not checked here, core's tests do it. */
+class MemoryReviewCounts : ReviewCounts {
+    val reviews = ConcurrentHashMap<Long, Int>()
+
+    override fun reviews(
+        installationIds: Collection<Long>,
+        day: String,
+    ) = installationIds.mapNotNull { id -> reviews[id]?.let { id to it } }.toMap()
 }

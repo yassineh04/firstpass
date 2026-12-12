@@ -148,6 +148,20 @@ $api = 'http://127.0.0.1:8081/api/v1'
 $signedIn = Invoke-RestMethod -Method Post -Uri "$api/auth/exchange" -ContentType 'application/json' -Body (@{ code = '<code>' } | ConvertTo-Json)
 $auth = @{ Authorization = "Bearer $($signedIn.token)" }
 Invoke-RestMethod -Uri "$api/me" -Headers $auth
+Invoke-RestMethod -Uri "$api/installations" -Headers $auth
+Invoke-RestMethod -Uri "$api/usage" -Headers $auth
+```
+
+The API only lists the installations FirstPass has recorded. Running FirstPass locally (step 7) records them when it starts, and both read the same DynamoDB Local table. With the `id` of an installation from the list, read its repositories, then disable one of yours with the `id` of the repository:
+
+```powershell
+Invoke-RestMethod -Uri "$api/installations/<installation id>/repos" -Headers $auth
+Invoke-RestMethod -Method Patch -Uri "$api/repos/<repository id>" -Headers $auth -ContentType 'application/json' -Body (@{ enabled = $false } | ConvertTo-Json)
+```
+
+Enabling it again takes `@{ enabled = $true }`, and for a private repository `@{ enabled = $true; consent = $true }`. Only an admin of the repository may change it. To end the session:
+
+```powershell
 Invoke-RestMethod -Method Post -Uri "$api/auth/logout" -Headers $auth
 ```
 

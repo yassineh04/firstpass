@@ -31,6 +31,7 @@ object ProblemCodes {
     const val METHOD_NOT_ALLOWED = "method_not_allowed"
     const val UNSUPPORTED_MEDIA_TYPE = "unsupported_media_type"
     const val INVALID_EXCHANGE_CODE = "invalid_exchange_code"
+    const val CONSENT_REQUIRED = "consent_required"
     const val GITHUB_UNAVAILABLE = "github_unavailable"
     const val INTERNAL_ERROR = "internal_error"
 

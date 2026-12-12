@@ -23,6 +23,16 @@ class DynamoUsageStoreTest {
     }
 
     @Test
+    fun `reads the reviews of one day for several installations in one call`() {
+        repeat(2) { store.reserveReview(42, day, limit = 20) }
+        store.reserveReview(43, day, limit = 20)
+        store.reserveReview(42, "2026-11-10", limit = 20)
+
+        store.reviews(listOf(42, 43, 44), day) shouldBe mapOf(42L to 2, 43L to 1)
+        store.reviews(emptyList(), day).shouldBeEmpty()
+    }
+
+    @Test
     fun `never lets two jobs running at once take the same last review`() {
         val pool = Executors.newFixedThreadPool(8)
         val answers =

@@ -12,7 +12,7 @@ The dashboard is a single-page app on GitHub Pages (`*.github.io`), and the API 
 - After the GitHub sign-in ([ADR 0005](0005-github-app-user-authorization.md)), the API returns a session JWT (HS256, 1 hour, claims `sub`, `login`, `jti`).
 - The SPA keeps the JWT only in memory (a Pinia store). It is never written to `localStorage`, `sessionStorage` or a cookie.
 - The JWT is bound to a session item in DynamoDB, so logging out really revokes it.
-- When the page reloads, the SPA starts the sign-in again. GitHub can send the user straight back when the app is already authorized; this behavior is confirmed in phase 4.
+- When the page reloads, the SPA starts the sign-in again. GitHub sends the user straight back when the app is already authorized. GitHub does not document this; it was observed with the development app on 2026-12-11: a second sign-in returned to the dashboard without asking again.
 
 ## Alternatives considered
 
