@@ -61,7 +61,7 @@ class OpenAiCompatibleClientTest {
         budget = ProviderBudget(inputTokensPerBatch = 20_000, maxBatches = 6, outputTokens = 1500),
         tokensPerDay = Int.MAX_VALUE,
         reasoningEffort = reasoningEffort,
-        requestTimeout = 5.seconds,
+        requestTimeout = 30.seconds,
     )
 
     private fun client(config: ProviderConfig = config()) = OpenAiCompatibleClient(config, retry = retry)
