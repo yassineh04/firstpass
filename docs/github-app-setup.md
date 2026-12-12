@@ -159,7 +159,16 @@ Invoke-RestMethod -Uri "$api/installations/<installation id>/repos" -Headers $au
 Invoke-RestMethod -Method Patch -Uri "$api/repos/<repository id>" -Headers $auth -ContentType 'application/json' -Body (@{ enabled = $false } | ConvertTo-Json)
 ```
 
-Enabling it again takes `@{ enabled = $true }`, and for a private repository `@{ enabled = $true; consent = $true }`. Only an admin of the repository may change it. To end the session:
+Enabling it again takes `@{ enabled = $true }`, and for a private repository `@{ enabled = $true; consent = $true }`. Only an admin of the repository may change it.
+
+Read the settings of a repository, each with its source (`DEFAULT`, `DASHBOARD` or `FILE`), then save dashboard settings with the keys and values of `.firstpass.yml`. A save replaces every dashboard setting, and `@{}` clears them:
+
+```powershell
+(Invoke-RestMethod -Uri "$api/repos/<repository id>/settings" -Headers $auth).settings
+Invoke-RestMethod -Method Put -Uri "$api/repos/<repository id>/settings" -Headers $auth -ContentType 'application/json' -Body (@{ language = 'fr'; max_comments = 5 } | ConvertTo-Json)
+```
+
+The `file` member stays empty until FirstPass has reviewed a pull request of that repository: the review worker keeps a copy of the file it reads at each review. A wrong setting answers 400 with the code `invalid_settings`. To end the session:
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri "$api/auth/logout" -Headers $auth

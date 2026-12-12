@@ -3,7 +3,9 @@ package io.github.yassineh04.firstpass.api
 import io.github.yassineh04.firstpass.core.auth.SignInStore
 import io.github.yassineh04.firstpass.core.dashboard.DashboardStore
 import io.github.yassineh04.firstpass.core.dashboard.ReviewCounts
+import io.github.yassineh04.firstpass.core.dashboard.SettingsEditorStore
 import io.github.yassineh04.firstpass.persistence.DynamoInstallationStore
+import io.github.yassineh04.firstpass.persistence.DynamoSettingsStore
 import io.github.yassineh04.firstpass.persistence.DynamoSignInStore
 import io.github.yassineh04.firstpass.persistence.DynamoUsageStore
 import io.github.yassineh04.firstpass.persistence.FirstPassTable
@@ -41,6 +43,9 @@ class StorageConfiguration(
 
     @Bean
     fun dashboardStore(table: FirstPassTable): DashboardStore = DynamoInstallationStore(table)
+
+    @Bean
+    fun settingsEditorStore(table: FirstPassTable): SettingsEditorStore = DynamoSettingsStore(table)
 
     /** Reads the review counters only: the API never calls a model, so it needs no provider names. */
     @Bean

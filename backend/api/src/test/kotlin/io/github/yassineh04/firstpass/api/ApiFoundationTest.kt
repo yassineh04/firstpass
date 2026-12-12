@@ -74,6 +74,7 @@ class ApiFoundationTest : ApiTest() {
         response.contentAsString shouldContain "\"/api/v1/me\""
         response.contentAsString shouldContain "\"/api/v1/installations/{installationId}/repos\""
         response.contentAsString shouldContain "\"/api/v1/repos/{repoId}\""
+        response.contentAsString shouldContain "\"/api/v1/repos/{repoId}/settings\""
         response.contentAsString shouldNotContain "\"name\":\"session\""
     }
 }

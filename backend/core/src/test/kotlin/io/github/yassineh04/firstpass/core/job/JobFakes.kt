@@ -9,13 +9,14 @@ import io.github.yassineh04.firstpass.core.publish.CheckRunText
 import io.github.yassineh04.firstpass.core.review.ProviderUsage
 import io.github.yassineh04.firstpass.core.settings.ParsedConfig
 import io.github.yassineh04.firstpass.core.settings.SettingsOverrides
-import io.github.yassineh04.firstpass.core.store.DashboardSettingsStore
+import io.github.yassineh04.firstpass.core.store.FileSettingsSnapshot
 import io.github.yassineh04.firstpass.core.store.FindingRecord
 import io.github.yassineh04.firstpass.core.store.InstallationRecord
 import io.github.yassineh04.firstpass.core.store.InstallationStore
 import io.github.yassineh04.firstpass.core.store.PullRequestState
 import io.github.yassineh04.firstpass.core.store.PullRequestStateStore
 import io.github.yassineh04.firstpass.core.store.RepositoryRecord
+import io.github.yassineh04.firstpass.core.store.RepositorySettingsStore
 import io.github.yassineh04.firstpass.core.store.ReviewRunRecord
 import io.github.yassineh04.firstpass.core.store.ReviewRunStore
 import io.github.yassineh04.firstpass.core.store.UsageStore
@@ -156,13 +157,14 @@ internal class FakeGitHub : GitHubPort {
 internal class MemoryStores :
     InstallationStore,
     PullRequestStateStore,
-    DashboardSettingsStore,
+    RepositorySettingsStore,
     UsageStore,
     ReviewRunStore {
     val installations = mutableMapOf(42L to InstallationRecord(42, "octo", "User", suspended = false))
     val repositories = mutableMapOf(7L to RepositoryRecord(42, SANDBOX, enabled = true, consentAt = null))
     val states = mutableMapOf<Pair<Long, Int>, PullRequestState>()
     val dashboardSettings = mutableMapOf<Long, SettingsOverrides>()
+    val fileSettings = mutableMapOf<Long, FileSettingsSnapshot>()
     val reviewsByDay = mutableMapOf<Pair<Long, String>, Int>()
 
     override fun installation(installationId: Long) = installations[installationId]
@@ -191,6 +193,7 @@ internal class MemoryStores :
         if (repositories[repoId]?.installationId == installationId) repositories.remove(repoId)
         states.keys.removeIf { it.first == repoId }
         dashboardSettings.remove(repoId)
+        fileSettings.remove(repoId)
         runs.removeIf { it.first.repoId == repoId }
         purged += repoId
     }
@@ -209,6 +212,13 @@ internal class MemoryStores :
     }
 
     override fun settings(repoId: Long) = dashboardSettings[repoId]
+
+    override fun recordFile(
+        repoId: Long,
+        snapshot: FileSettingsSnapshot,
+    ) {
+        fileSettings[repoId] = snapshot
+    }
 
     override fun reserveReview(
         installationId: Long,

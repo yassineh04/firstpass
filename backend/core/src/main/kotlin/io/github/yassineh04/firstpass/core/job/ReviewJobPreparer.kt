@@ -17,10 +17,11 @@ import io.github.yassineh04.firstpass.core.settings.ConfigIssue
 import io.github.yassineh04.firstpass.core.settings.ReviewLanguage
 import io.github.yassineh04.firstpass.core.settings.ReviewSettings
 import io.github.yassineh04.firstpass.core.settings.SettingsResolver
-import io.github.yassineh04.firstpass.core.store.DashboardSettingsStore
+import io.github.yassineh04.firstpass.core.store.FileSettingsSnapshot
 import io.github.yassineh04.firstpass.core.store.InstallationStore
 import io.github.yassineh04.firstpass.core.store.PullRequestState
 import io.github.yassineh04.firstpass.core.store.PullRequestStateStore
+import io.github.yassineh04.firstpass.core.store.RepositorySettingsStore
 import io.github.yassineh04.firstpass.core.store.UsageStore
 import io.github.yassineh04.firstpass.core.webhook.Job
 import io.github.yassineh04.firstpass.core.webhook.ReviewTrigger
@@ -72,7 +73,7 @@ class ReviewJobPreparer(
     private val github: GitHubPort,
     private val installations: InstallationStore,
     private val pullRequests: PullRequestStateStore,
-    private val dashboard: DashboardSettingsStore,
+    private val repositorySettings: RepositorySettingsStore,
     private val usage: UsageStore,
     private val quota: QuotaPolicy,
     private val clock: Clock,
@@ -130,14 +131,21 @@ class ReviewJobPreparer(
         return if (stop != null) Preparation.Stopped(stop) else withSettings(job, state, pullRequest)
     }
 
-    /** Steps 8 and 9: the settings of the base branch, then the rules that skip the pull request. */
+    /**
+     * Steps 8 and 9: the settings of the base branch, then the rules that skip the pull request. A
+     * copy of the file, or its absence, is kept for the dashboard (ADR 0017), whatever the rules decide.
+     */
     private fun withSettings(
         job: Job.Review,
         state: PullRequestState,
         pullRequest: PullRequestDetails,
     ): Preparation {
         val config = github.repositoryConfig(job.installationId, job.repository, pullRequest.baseRef)
-        val settings = SettingsResolver.resolve(dashboard.settings(job.repository.id), config?.overrides)
+        repositorySettings.recordFile(
+            job.repository.id,
+            FileSettingsSnapshot.of(pullRequest.baseRef, clock.instant(), config),
+        )
+        val settings = SettingsResolver.resolve(repositorySettings.settings(job.repository.id), config?.overrides)
         return when (val decision = PullRequestRules.check(pullRequest.facts(), settings)) {
             RuleDecision.Review -> withQuota(job, state, pullRequest, settings, config?.issues.orEmpty())
             is RuleDecision.Skip -> Preparation.Stopped(SKIPS.getValue(decision.reason))

@@ -117,6 +117,8 @@ Users sign in with GitHub through the app's own user authorization ([ADR 0005](d
 
 Once signed in, a user sees the installations FirstPass has recorded among theirs, the repositories they can reach with their permission on each, and today's reviews against the daily limit. Only an admin of a repository can enable or disable it. A private repository stays disabled until an admin enables it with an explicit `"consent": true`, and FirstPass records who consented and when. Permissions come from GitHub at sign-in and last as long as the session (1 hour).
 
+The settings page of a repository shows every setting, its value and where it comes from: the default, the dashboard or the `.firstpass.yml` file, which always wins. An admin saves dashboard settings with the keys and values of that file, under the same rules. A wrong setting refuses the whole save and every error is listed. The file's values come from a copy that the review worker keeps at each review, so the API never holds the app's private key ([ADR 0017](docs/adr/0017-dashboard-settings-with-file-rules.md)).
+
 ### Review a patch locally
 
 The `eval` module runs the same review pipeline as the app on a git diff and prints the result as JSON. Paths are relative to the repository root.

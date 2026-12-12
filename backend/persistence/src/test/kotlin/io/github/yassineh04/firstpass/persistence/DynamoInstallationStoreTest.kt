@@ -4,12 +4,14 @@ import io.github.yassineh04.firstpass.core.finding.Category
 import io.github.yassineh04.firstpass.core.finding.Finding
 import io.github.yassineh04.firstpass.core.finding.Severity
 import io.github.yassineh04.firstpass.core.settings.SettingsOverrides
+import io.github.yassineh04.firstpass.core.store.FileSettingsSnapshot
 import io.github.yassineh04.firstpass.core.store.FindingRecord
 import io.github.yassineh04.firstpass.core.store.InstallationRecord
 import io.github.yassineh04.firstpass.core.store.PullRequestState
 import io.github.yassineh04.firstpass.core.store.RepositoryRecord
 import io.github.yassineh04.firstpass.core.store.ReviewRunRecord
 import io.github.yassineh04.firstpass.core.store.RunStatus
+import io.github.yassineh04.firstpass.core.store.SavedSettings
 import io.github.yassineh04.firstpass.core.webhook.RepositoryRef
 import io.github.yassineh04.firstpass.core.webhook.ReviewTrigger
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -116,14 +118,15 @@ class DynamoInstallationStoreTest {
     }
 
     @Test
-    fun `purges a repository with its settings, pull request states, runs and findings, and nothing else`() {
+    fun `purges a repository with its settings, its copy of the file, states, runs and findings, and nothing else`() {
         val clock = Clock.fixed(T0, ZoneOffset.UTC)
         val settings = DynamoSettingsStore(table)
         val states = DynamoPullRequestStateStore(table, clock)
         val runs = DynamoReviewRunStore(table)
         listOf(sandbox, RepositoryRef(9, "octo/kept", false)).forEach {
             store.addRepository(RepositoryRecord(42, it, enabled = true, consentAt = null))
-            settings.save(it.id, SettingsOverrides(maxComments = 3))
+            settings.save(it.id, SavedSettings(SettingsOverrides(maxComments = 3)))
+            settings.recordFile(it.id, FileSettingsSnapshot("main", T0, SettingsOverrides(), emptyList()))
             states.save(PullRequestState(it.id, 1, lastReviewedSha = "head1"))
         }
         states.save(PullRequestState(7, 2))
@@ -139,7 +142,7 @@ class DynamoInstallationStoreTest {
         table.items("RUN#run-a").shouldBeEmpty()
         table.items("RUN#run-b").shouldBeEmpty()
         store.repository(42, 9).shouldNotBeNull()
-        table.items("REPO#9") shouldHaveSize 3
+        table.items("REPO#9") shouldHaveSize 4
         table.items("RUN#run-c") shouldHaveSize 2
     }
 
