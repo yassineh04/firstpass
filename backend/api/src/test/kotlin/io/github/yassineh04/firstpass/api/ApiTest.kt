@@ -12,8 +12,11 @@ import io.github.yassineh04.firstpass.core.auth.SignInStore
 import io.github.yassineh04.firstpass.core.auth.UserToken
 import io.github.yassineh04.firstpass.core.dashboard.DashboardStore
 import io.github.yassineh04.firstpass.core.dashboard.ReviewCounts
+import io.github.yassineh04.firstpass.core.dashboard.SettingsEditorStore
+import io.github.yassineh04.firstpass.core.store.FileSettingsSnapshot
 import io.github.yassineh04.firstpass.core.store.InstallationRecord
 import io.github.yassineh04.firstpass.core.store.RepositoryRecord
+import io.github.yassineh04.firstpass.core.store.SavedSettings
 import io.github.yassineh04.firstpass.core.webhook.RepositoryRef
 import io.github.yassineh04.firstpass.github.GitHubApiException
 import io.kotest.matchers.shouldBe
@@ -69,12 +72,16 @@ abstract class ApiTest {
     @TestBean
     lateinit var reviewCounts: ReviewCounts
 
+    @TestBean
+    lateinit var settingsEditorStore: SettingsEditorStore
+
     protected lateinit var mvc: MockMvc
     protected val json: JsonMapper = JsonMapper.builder().build()
     protected val github get() = gitHubUsers as FakeGitHubUsers
     protected val store get() = signInStore as MemorySignInStore
     protected val dashboard get() = dashboardStore as MemoryDashboardStore
     protected val counts get() = reviewCounts as MemoryReviewCounts
+    protected val repositorySettings get() = settingsEditorStore as MemorySettingsEditorStore
 
     @BeforeEach
     fun setUpMvc() {
@@ -82,6 +89,8 @@ abstract class ApiTest {
         github.failing = false
         dashboard.clear()
         counts.reviews.clear()
+        repositorySettings.saved.clear()
+        repositorySettings.files.clear()
     }
 
     /** The state GitHub would send back: the one in the authorization URL the API redirected to. */
@@ -185,6 +194,9 @@ abstract class ApiTest {
 
         @JvmStatic
         fun reviewCounts(): ReviewCounts = MemoryReviewCounts()
+
+        @JvmStatic
+        fun settingsEditorStore(): SettingsEditorStore = MemorySettingsEditorStore()
 
         /** The signing key of this test run, drawn once, so that tests can also sign tokens of their own. */
         val signingKey: ByteArray = ByteArray(32).also(SecureRandom()::nextBytes)
@@ -290,4 +302,21 @@ class MemoryReviewCounts : ReviewCounts {
         installationIds: Collection<Long>,
         day: String,
     ) = installationIds.mapNotNull { id -> reviews[id]?.let { id to it } }.toMap()
+}
+
+/** The dashboard settings and the copies of the file, in memory, by repository id. */
+class MemorySettingsEditorStore : SettingsEditorStore {
+    val saved = ConcurrentHashMap<Long, SavedSettings>()
+    val files = ConcurrentHashMap<Long, FileSettingsSnapshot>()
+
+    override fun saved(repoId: Long) = saved[repoId]
+
+    override fun save(
+        repoId: Long,
+        settings: SavedSettings,
+    ) {
+        saved[repoId] = settings
+    }
+
+    override fun fileSettings(repoId: Long) = files[repoId]
 }

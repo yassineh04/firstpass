@@ -32,6 +32,7 @@ object ProblemCodes {
     const val UNSUPPORTED_MEDIA_TYPE = "unsupported_media_type"
     const val INVALID_EXCHANGE_CODE = "invalid_exchange_code"
     const val CONSENT_REQUIRED = "consent_required"
+    const val INVALID_SETTINGS = "invalid_settings"
     const val GITHUB_UNAVAILABLE = "github_unavailable"
     const val INTERNAL_ERROR = "internal_error"
 
@@ -48,11 +49,15 @@ object ProblemCodes {
         }
 }
 
-/** An error a controller reports on purpose, with its status, its stable code and a detail for the developer. */
+/**
+ * An error a controller reports on purpose, with its status, its stable code, a detail for the
+ * developer and, when the client needs more to explain it, extra members ([properties]).
+ */
 class ApiProblem(
     val status: HttpStatus,
     val code: String,
     detail: String,
+    val properties: Map<String, Any> = emptyMap(),
 ) : RuntimeException(detail)
 
 /**
@@ -65,7 +70,8 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
     private val log = LoggerFactory.getLogger(ApiExceptionHandler::class.java)
 
     @ExceptionHandler(ApiProblem::class)
-    fun problem(error: ApiProblem): ResponseEntity<ProblemDetail> = respond(error.status, error.code, error.message)
+    fun problem(error: ApiProblem): ResponseEntity<ProblemDetail> =
+        respond(error.status, error.code, error.message, error.properties)
 
     @ExceptionHandler(GitHubApiException::class)
     fun gitHub(error: GitHubApiException): ResponseEntity<ProblemDetail> {
@@ -96,8 +102,13 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         status: HttpStatus,
         code: String,
         detail: String?,
+        extra: Map<String, Any> = emptyMap(),
     ): ResponseEntity<ProblemDetail> {
-        val problem = ProblemDetail.forStatusAndDetail(status, detail).apply { setProperty(CODE, code) }
+        val problem =
+            ProblemDetail.forStatusAndDetail(status, detail).apply {
+                extra.forEach { (name, value) -> setProperty(name, value) }
+                setProperty(CODE, code)
+            }
         return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem)
     }
 

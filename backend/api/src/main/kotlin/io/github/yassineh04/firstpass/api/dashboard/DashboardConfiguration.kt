@@ -3,6 +3,8 @@ package io.github.yassineh04.firstpass.api.dashboard
 import io.github.yassineh04.firstpass.core.dashboard.DashboardService
 import io.github.yassineh04.firstpass.core.dashboard.DashboardStore
 import io.github.yassineh04.firstpass.core.dashboard.ReviewCounts
+import io.github.yassineh04.firstpass.core.dashboard.SettingsEditorStore
+import io.github.yassineh04.firstpass.core.dashboard.SettingsService
 import io.github.yassineh04.firstpass.core.quota.QuotaLimits
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -17,4 +19,11 @@ class DashboardConfiguration {
         counts: ReviewCounts,
         clock: Clock,
     ) = DashboardService(store, counts, QuotaLimits(), clock)
+
+    @Bean
+    fun settingsService(
+        store: DashboardStore,
+        settings: SettingsEditorStore,
+        clock: Clock,
+    ) = SettingsService(store, settings, clock)
 }

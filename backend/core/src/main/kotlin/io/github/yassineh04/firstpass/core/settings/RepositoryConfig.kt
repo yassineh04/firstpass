@@ -16,7 +16,10 @@ enum class ConfigProblem {
     /** A value of the wrong type or outside the accepted values: this setting is ignored. */
     INVALID_VALUE,
 
-    /** Instructions longer than the model receives: they are cut. */
+    /**
+     * Longer than FirstPass keeps: instructions in the file are cut to what the model receives; the
+     * dashboard refuses them, and more or longer patterns than it keeps ([DashboardSettingsInput]).
+     */
     TOO_LONG,
 }
 

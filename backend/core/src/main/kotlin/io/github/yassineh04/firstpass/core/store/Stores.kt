@@ -2,7 +2,6 @@ package io.github.yassineh04.firstpass.core.store
 
 import io.github.yassineh04.firstpass.core.finding.Finding
 import io.github.yassineh04.firstpass.core.review.ProviderUsage
-import io.github.yassineh04.firstpass.core.settings.SettingsOverrides
 import io.github.yassineh04.firstpass.core.webhook.RepositoryRef
 import io.github.yassineh04.firstpass.core.webhook.ReviewTrigger
 import java.time.Instant
@@ -79,11 +78,6 @@ interface PullRequestStateStore {
     ): PullRequestState?
 
     fun save(state: PullRequestState)
-}
-
-/** The settings an admin saved in the dashboard (phase 4); null when there are none. */
-fun interface DashboardSettingsStore {
-    fun settings(repoId: Long): SettingsOverrides?
 }
 
 interface UsageStore {

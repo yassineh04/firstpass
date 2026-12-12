@@ -14,6 +14,8 @@ import io.github.yassineh04.firstpass.core.settings.ConfigProblem
 import io.github.yassineh04.firstpass.core.settings.ParsedConfig
 import io.github.yassineh04.firstpass.core.settings.ReviewLanguage
 import io.github.yassineh04.firstpass.core.settings.SettingsOverrides
+import io.github.yassineh04.firstpass.core.store.FileIssue
+import io.github.yassineh04.firstpass.core.store.FileSettingsSnapshot
 import io.github.yassineh04.firstpass.core.store.PullRequestState
 import io.github.yassineh04.firstpass.core.webhook.ReviewTrigger
 import io.kotest.assertions.withClue
@@ -167,6 +169,28 @@ class ReviewJobPreparerTest {
             fixture.github.checkRuns.shouldBeEmpty()
             fixture.stores.reviewsByDay.shouldBeEmpty()
         }
+    }
+
+    @Test
+    fun `keeps a copy of the file it read for the dashboard, also when the pull request is skipped or has none`() {
+        val fixture = Fixture()
+        val issue = ConfigIssue("colour", ConfigProblem.UNKNOWN_SETTING, detail = "line 3")
+        fixture.github.config = ParsedConfig(SettingsOverrides(enabled = false), listOf(issue))
+
+        fixture.prepare() shouldBe Preparation.Stopped(StopReason.DISABLED_BY_SETTINGS)
+        fixture.stores.fileSettings[7] shouldBe
+            FileSettingsSnapshot(
+                ref = "main",
+                readAt = now,
+                overrides = SettingsOverrides(enabled = false),
+                issues = listOf(FileIssue("colour", ConfigProblem.UNKNOWN_SETTING)),
+            )
+
+        fixture.github.config = null
+
+        fixture.prepare().shouldBeInstanceOf<Preparation.Ready>()
+        fixture.stores.fileSettings[7] shouldBe
+            FileSettingsSnapshot("main", now, overrides = null, issues = emptyList())
     }
 
     @Test

@@ -80,6 +80,7 @@ class DashboardService(
     private val clock: Clock,
 ) {
     private val quota = QuotaPolicy(limits, clock)
+    private val access = RepositoryAccess(store)
 
     /** The user's installations that FirstPass has recorded, by account name. */
     fun installations(session: Session): List<InstallationRecord> =
@@ -113,16 +114,12 @@ class DashboardService(
         enabled: Boolean,
         consent: Boolean,
     ): RepositoryChange {
-        val permission = session.repoPermissions[repoId]
-        val admin = permission?.allows(RepoPermission.ADMIN) == true
-        val record =
-            if (admin) store.repository(repoId)?.takeIf { it.installationId in session.installationIds } else null
+        val repository = access.find(session, repoId)
         return when {
-            permission == null -> RepositoryChange.NotFound
-            !admin -> RepositoryChange.Forbidden
-            record == null -> RepositoryChange.NotFound
-            enabled && record.repository.private && !consent -> RepositoryChange.ConsentRequired
-            else -> save(withStatus(record, enabled, session.user.login), permission)
+            repository == null -> RepositoryChange.NotFound
+            !repository.permission.allows(RepoPermission.ADMIN) -> RepositoryChange.Forbidden
+            enabled && repository.record.repository.private && !consent -> RepositoryChange.ConsentRequired
+            else -> save(withStatus(repository.record, enabled, session.user.login), repository.permission)
         }
     }
 
