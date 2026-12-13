@@ -8,6 +8,9 @@ import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()
 const auth = useAuthStore()
+
+/** Where the public site sends visitors who want the dashboard: the README says how to run it. */
+const README_URL = 'https://github.com/yassineh04/firstpass#readme'
 </script>
 
 <template>
@@ -15,7 +18,20 @@ const auth = useAuthStore()
   <p class="mt-4 max-w-prose text-lg text-slate-700 dark:text-slate-300">
     {{ t('pages.home.intro') }}
   </p>
-  <div class="mt-8 flex flex-wrap gap-4">
+  <template v-if="config.publicOnly">
+    <p class="mt-4 max-w-prose text-slate-700 dark:text-slate-300">
+      {{ t('pages.home.publicSite') }}
+    </p>
+    <p class="mt-4">
+      <a
+        :href="README_URL"
+        class="font-medium text-blue-800 underline underline-offset-4 dark:text-blue-300"
+      >
+        {{ t('pages.home.runLocally') }}
+      </a>
+    </p>
+  </template>
+  <div v-else class="mt-8 flex flex-wrap gap-4">
     <AppButton v-if="config.installUrl" :href="config.installUrl">
       {{ t('pages.home.install') }}
     </AppButton>

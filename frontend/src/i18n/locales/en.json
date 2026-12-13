@@ -51,6 +51,8 @@
     "home": {
       "title": "AI first-pass code review for GitHub",
       "intro": "FirstPass posts a first review on your pull requests in under two minutes. It only comments: you keep every decision.",
+      "publicSite": "This public site shows what FirstPass does. For now, the dashboard runs on your own computer, next to the app.",
+      "runLocally": "How to run FirstPass on your computer (README on GitHub)",
       "install": "Install the GitHub App",
       "openRepos": "Go to my repositories",
       "transparency": "What FirstPass sends to the AI, and what it keeps"

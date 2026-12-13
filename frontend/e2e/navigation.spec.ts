@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 // WebKit, like Safari by default, stops only on form controls with Tab, so these tests skip it.
 const WEBKIT_SKIPS_LINKS =

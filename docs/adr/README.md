@@ -24,3 +24,4 @@ To add a record, copy [template.md](template.md), give it the next number and op
 | [0016](0016-deployment-ready-without-a-cloud-account.md) | Ready to deploy, without a cloud account | Accepted |
 | [0017](0017-dashboard-settings-with-file-rules.md) | Dashboard settings use the file's rules, and the file comes from the last review | Accepted |
 | [0018](0018-generated-api-types-hand-written-client.md) | Dashboard API types are generated from a committed contract; the client is hand-written | Accepted |
+| [0019](0019-public-pages-only-on-github-pages.md) | Only the public pages on GitHub Pages | Accepted |

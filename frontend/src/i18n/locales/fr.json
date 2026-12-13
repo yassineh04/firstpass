@@ -51,6 +51,8 @@
     "home": {
       "title": "Première revue de code par IA pour GitHub",
       "intro": "FirstPass publie une première revue sur vos pull requests en moins de deux minutes. Il se contente de commenter : vous gardez toutes les décisions.",
+      "publicSite": "Ce site public montre ce que fait FirstPass. Pour l'instant, le dashboard tourne sur votre ordinateur, à côté de l'application.",
+      "runLocally": "Comment lancer FirstPass sur votre ordinateur (README sur GitHub)",
       "install": "Installer l'application GitHub",
       "openRepos": "Aller à mes dépôts",
       "transparency": "Ce que FirstPass envoie à l'IA, et ce qu'il conserve"

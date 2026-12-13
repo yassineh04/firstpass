@@ -1,6 +1,5 @@
-import { expect, test } from '@playwright/test'
-
 import { fakeSignIn } from './fakeApi'
+import { expect, test } from './fixtures'
 
 test('signing in goes through GitHub and opens the repositories, signing out goes back home', async ({
   page,

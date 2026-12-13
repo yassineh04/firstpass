@@ -4,13 +4,13 @@ import type { RouteLocationNormalized } from 'vue-router'
 
 import { signIn } from '@/__tests__/signIn'
 import { leaveTo } from '@/browser'
-import { requireSignIn } from '@/router/guards'
+import { publicPagesOnly, requireSignIn } from '@/router/guards'
 import { safeReturnTo } from '@/router/returnTo'
 
 vi.mock('@/browser', () => ({ leaveTo: vi.fn() }))
 
-function to(path: string, requiresAuth: boolean) {
-  return { path, meta: { requiresAuth } } as unknown as RouteLocationNormalized
+function to(path: string, requiresAuth: boolean, needsApi = false) {
+  return { path, meta: { requiresAuth, needsApi } } as unknown as RouteLocationNormalized
 }
 
 describe('requireSignIn', () => {
@@ -38,6 +38,19 @@ describe('requireSignIn', () => {
     await signIn()
 
     expect(requireSignIn(to('/repos', true))).toBe(true)
+    expect(leaveTo).not.toHaveBeenCalled()
+  })
+})
+
+describe('publicPagesOnly', () => {
+  it('opens the public pages', () => {
+    expect(publicPagesOnly(to('/', false))).toBe(true)
+    expect(publicPagesOnly(to('/how-it-works', false))).toBe(true)
+  })
+
+  it('leads home from a page that needs the API, without starting a sign-in', () => {
+    expect(publicPagesOnly(to('/repos', true))).toEqual({ name: 'home', replace: true })
+    expect(publicPagesOnly(to('/auth', false, true))).toEqual({ name: 'home', replace: true })
     expect(leaveTo).not.toHaveBeenCalled()
   })
 })

@@ -2,7 +2,7 @@
 
 A GitHub App that posts a first-pass AI code review on pull requests in under two minutes. It only comments: it never approves, blocks, merges or pushes. Humans keep the decision.
 
-> **Status: early development (phase 3 done, ready to deploy).** FirstPass reviews real pull requests when run locally with a development GitHub App (see [Run the app locally](#run-the-app-locally)), and a patch file can be reviewed from the command line (see [Review a patch locally](#review-a-patch-locally)). Its AWS infrastructure is written and tested, but on purpose it is not deployed: no cloud account and no payment method are used ([ADR 0016](docs/adr/0016-deployment-ready-without-a-cloud-account.md)). Anyone with an AWS account can deploy it with [docs/deploy.md](docs/deploy.md). This README grows with each phase.
+> **Status: early development (phase 3 done, ready to deploy).** FirstPass reviews real pull requests when run locally with a development GitHub App (see [Run the app locally](#run-the-app-locally)), and a patch file can be reviewed from the command line (see [Review a patch locally](#review-a-patch-locally)). Its AWS infrastructure is written and tested, but on purpose it is not deployed: no cloud account and no payment method are used ([ADR 0016](docs/adr/0016-deployment-ready-without-a-cloud-account.md)). Anyone with an AWS account can deploy it with [docs/deploy.md](docs/deploy.md). The public pages of the dashboard, including what is sent to the AI and what is kept, are at [yassineh04.github.io/firstpass](https://yassineh04.github.io/firstpass/) ([ADR 0019](docs/adr/0019-public-pages-only-on-github-pages.md)). This README grows with each phase.
 
 ## Why
 
@@ -157,6 +157,13 @@ npm run test:e2e          # end-to-end and accessibility (axe) tests in the thre
 
 The dashboard reads its settings from `VITE_` variables when it is built or served: copy [frontend/.env.example](frontend/.env.example) to `frontend/.env.local` to change the API address or to show the install button. These values end up in the page, so they are never secret.
 
+The public site is the same app built with `VITE_PUBLIC_ONLY=true` ([ADR 0019](docs/adr/0019-public-pages-only-on-github-pages.md)): only the home page and *How it works*, without a sign-in. [.github/workflows/pages.yml](.github/workflows/pages.yml) publishes it on GitHub Pages when the frontend changes on `main`, and each review links to its *How it works* page. Every build carries a Content Security Policy in a `meta` element, since GitHub Pages sets no headers, and the end-to-end tests fail on anything it blocks. The dev server has no policy, so CI runs them on the production build. To do the same locally:
+
+```bash
+npm run build-only && CI=1 npm run test:e2e                                  # the dashboard
+VITE_PUBLIC_ONLY=true npm run build-only && PUBLIC_SITE=1 npm run test:e2e   # the public site
+```
+
 The API types come from the API contract, [backend/api/openapi.json](backend/api/openapi.json), which an API test keeps equal to what the API serves ([ADR 0018](docs/adr/0018-generated-api-types-hand-written-client.md)). After a change to the API routes or their JSON:
 
 ```bash
@@ -190,4 +197,4 @@ Not licensed yet. An open-source license will be added before v1.0.0.
 
 ## En français
 
-FirstPass est une GitHub App qui publie une première revue de code par IA sur chaque pull request, en moins de deux minutes. Elle se contente de commenter : elle n'approuve, ne bloque, ne fusionne et ne pousse jamais rien, et la décision reste humaine. Le projet tourne à 0 $ par mois sur les offres gratuites d'AWS et des fournisseurs d'IA. Le dashboard est bilingue et vise la conformité WCAG 2.1 AA. Le projet est en phase 3 (déploiement sur AWS) : l'application n'est pas encore installable, mais elle relit déjà de vraies pull requests quand elle tourne en local avec une GitHub App de développement, et un fichier de diff peut être relu en ligne de commande avec le module `eval`.
+FirstPass est une GitHub App qui publie une première revue de code par IA sur chaque pull request, en moins de deux minutes. Elle se contente de commenter : elle n'approuve, ne bloque, ne fusionne et ne pousse jamais rien, et la décision reste humaine. Le projet tourne à 0 $ par mois sur les offres gratuites d'AWS et des fournisseurs d'IA. Le dashboard est bilingue et vise la conformité WCAG 2.1 AA. Le projet est en phase 3 (déploiement sur AWS) : l'application n'est pas encore installable, mais elle relit déjà de vraies pull requests quand elle tourne en local avec une GitHub App de développement, et un fichier de diff peut être relu en ligne de commande avec le module `eval`. Les pages publiques, dont ce qui est envoyé à l'IA et ce qui est conservé, sont sur [yassineh04.github.io/firstpass](https://yassineh04.github.io/firstpass/).
