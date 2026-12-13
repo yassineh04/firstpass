@@ -12,11 +12,100 @@
       "fr": "Français"
     }
   },
+  "nav": {
+    "label": "Principale",
+    "howItWorks": "Fonctionnement",
+    "repos": "Mes dépôts"
+  },
+  "auth": {
+    "signIn": "Se connecter avec GitHub",
+    "signInAgain": "Se reconnecter",
+    "signOut": "Se déconnecter",
+    "signedInAs": "Connecté en tant que {login}"
+  },
+  "errors": {
+    "invalid_state": "La connexion a pris trop de temps ou a été lancée dans un autre onglet.",
+    "denied": "FirstPass n'a pas été autorisé sur GitHub : vous n'êtes pas connecté.",
+    "missing_code": "Cette page n'a pas reçu de code de connexion.",
+    "github_unavailable": "GitHub est injoignable. Réessayez dans un instant.",
+    "invalid_exchange_code": "Ce lien de connexion a expiré ou a déjà servi.",
+    "unauthenticated": "Votre session est terminée.",
+    "forbidden": "Vous n'avez pas la permission de faire cela.",
+    "not_found": "Cet élément n'existe pas, ou vous ne pouvez pas le voir.",
+    "internal_error": "Une erreur est survenue chez FirstPass. Réessayez dans un instant.",
+    "network_error": "FirstPass est injoignable. Vérifiez votre connexion, puis réessayez.",
+    "unknown_error": "Une erreur est survenue. Réessayez dans un instant."
+  },
   "pages": {
     "home": {
       "title": "Première revue de code par IA pour GitHub",
       "intro": "FirstPass publie une première revue sur vos pull requests en moins de deux minutes. Il se contente de commenter : vous gardez toutes les décisions.",
-      "status": "Le tableau de bord est en construction."
+      "install": "Installer l'application GitHub",
+      "openRepos": "Aller à mes dépôts",
+      "transparency": "Ce que FirstPass envoie à l'IA, et ce qu'il conserve"
+    },
+    "howItWorks": {
+      "title": "Comment fonctionne FirstPass",
+      "intro": "FirstPass demande à un modèle d'IA une première revue d'une pull request, puis publie ce qu'il a trouvé sous forme de commentaires. Cette page explique ce qui est envoyé, à qui, ce qui est conservé et ce que la revue ne peut pas faire.",
+      "sent": {
+        "heading": "Ce qui est envoyé à l'IA",
+        "items": {
+          "diff": "Les modifications de chaque fichier relu : lignes ajoutées et supprimées, quelques lignes autour, et les noms des fichiers.",
+          "pullRequest": "Le numéro et le titre de la pull request, et sa description coupée à 2 000 caractères.",
+          "instructions": "Les réglages de revue du dépôt, et ses instructions de revue, s'il en a, coupées à 1 000 caractères."
+        },
+        "secrets": "Avant tout envoi, les valeurs qui ressemblent à des secrets (clés d'accès, clés privées, jetons, mots de passe dans une chaîne de connexion ou une affectation) sont remplacées par un repère. La revue les signale sans les répéter.",
+        "neverSent": "Certains fichiers ne sont jamais envoyés : fichiers d'environnement (.env), fichiers de clés et de certificats, fichiers de verrouillage, résultats de build, fichiers minifiés et fichiers binaires. Le reste du dépôt n'est pas envoyé non plus."
+      },
+      "providers": {
+        "heading": "Fournisseurs d'IA",
+        "items": {
+          "gemini": "Gemini, de Google, avec son offre gratuite : le fournisseur principal.",
+          "groq": "Groq, avec son offre gratuite : utilisé quand Gemini n'est pas disponible."
+        },
+        "geminiTerms": "Avec son offre gratuite, Google peut utiliser ce qui est envoyé pour améliorer ses produits, et des personnes peuvent le lire (conditions de l'API Gemini, en vigueur depuis le 23 mars 2026).",
+        "groqTerms": "Groq indique ne pas conserver le contenu des requêtes par défaut. Il peut les journaliser jusqu'à 30 jours pour enquêter sur une panne ou un abus.",
+        "consent": "C'est pourquoi un dépôt privé reste désactivé tant qu'un de ses administrateurs n'a pas activé FirstPass en acceptant cet usage de son code."
+      },
+      "kept": {
+        "heading": "Ce que FirstPass conserve",
+        "items": {
+          "reviews": "Pour chaque revue, pendant 180 jours : le numéro de la pull request, le commit, le moment de la revue et sa durée, le nombre de fichiers et de findings, et le modèle qui a répondu.",
+          "findings": "Les findings, pendant 180 jours : fichier, ligne, sévérité, titre, explication et correction proposée. Une correction proposée peut citer quelques lignes de code.",
+          "repositories": "Les dépôts où FirstPass est installé, s'ils sont activés, et qui a accepté l'usage d'un dépôt privé, et quand.",
+          "settings": "Les réglages enregistrés dans le tableau de bord, et ceux lus dans le fichier .firstpass.yml lors de la dernière revue, sans les valeurs de ses instructions qui ressemblent à des secrets.",
+          "counts": "Le nombre de revues et d'appels à l'IA de chaque jour, pour les limites quotidiennes.",
+          "sessions": "Les sessions de connexion, pendant une heure. Votre jeton GitHub sert pendant la connexion, puis il est abandonné : il n'est jamais stocké."
+        },
+        "never": "FirstPass ne stocke jamais les diffs ni ce qu'il envoie à l'IA, et ses journaux ne contiennent pas de code. Les journaux sont gardés 7 jours.",
+        "deletion": "Quand FirstPass est désinstallé ou perd l'accès à un dépôt, les données de ce dépôt sont supprimées, revues et findings compris."
+      },
+      "limits": {
+        "heading": "Limites connues",
+        "items": {
+          "mistakes": "L'IA peut se tromper : elle peut manquer des problèmes et commenter du code correct. Lisez chaque commentaire avec un œil critique.",
+          "context": "Elle ne voit que les lignes modifiées et quelques lignes autour, pas tout le projet.",
+          "quota": "Chaque installation a droit à 20 revues par jour au plus, et les offres gratuites limitent aussi le nombre d'appels : les jours chargés, certaines pull requests n'ont pas de revue.",
+          "size": "Les très grosses pull requests sont relues en partie, et la revue liste les fichiers ignorés."
+        }
+      },
+      "control": {
+        "heading": "Vous gardez les décisions",
+        "items": {
+          "commentOnly": "FirstPass ne publie que des commentaires. Il n'approuve jamais, ne demande jamais de modifications, ne pousse, ne fusionne ni ne résout aucune conversation.",
+          "suggestions": "Une correction proposée ne s'applique que si une personne choisit de la committer.",
+          "signed": "Chaque commentaire indique qu'il vient de FirstPass (IA) et nomme le modèle qui l'a écrit.",
+          "settings": "Un administrateur peut désactiver FirstPass pour un dépôt à tout moment, ou l'ajuster avec un fichier .firstpass.yml."
+        }
+      }
+    },
+    "auth": {
+      "title": "Connexion",
+      "progress": "Connexion en cours…"
+    },
+    "repos": {
+      "title": "Mes dépôts",
+      "upcoming": "Vos installations et vos dépôts apparaîtront ici."
     },
     "notFound": {
       "title": "Page introuvable",

@@ -139,9 +139,20 @@ cd backend
 ./gradlew :api:bootRun
 ```
 
-Open `http://127.0.0.1:8081/api/v1/auth/login` in a browser. GitHub asks you to authorize the app the first time, then sends you back to the API, which redirects to the dashboard at `http://localhost:5173/#/auth?code=...`. Until the dashboard exists, the browser cannot open that page: the code in the address bar shows that the sign-in worked. An address ending in `error=...` names what went wrong (`invalid_state`, `denied`, `missing_code` or `github_unavailable`).
+Then start the dashboard in another terminal:
 
-The code works once, within 60 seconds. To try the session token by hand, trade the code for it in Windows PowerShell; the token stays in a variable and is never printed:
+```bash
+cd frontend
+npm run dev
+```
+
+Open `http://localhost:5173` and select **Sign in with GitHub**. GitHub asks you to authorize the app the first time, then sends you back to the API, which redirects to the dashboard at `http://localhost:5173/#/auth?code=...`. The dashboard trades the code for the session token and opens **My repositories**, with **Signed in as** and your login in the header. If something goes wrong, the page explains it in your language and offers to sign in again.
+
+To show the **Install the GitHub App** button on the home page, copy `frontend/.env.example` to `frontend/.env.local` and set `VITE_GITHUB_APP_SLUG` to the name in your app's public page address, `https://github.com/apps/<name>` (app settings, **Public page**). Then restart `npm run dev`.
+
+To call the API by hand instead, stop the dashboard first and open `http://127.0.0.1:8081/api/v1/auth/login`: the browser cannot open the dashboard page, so the code stays in the address bar. An address ending in `error=...` names what went wrong (`invalid_state`, `denied`, `missing_code` or `github_unavailable`).
+
+The code works once, within 60 seconds. Trade it for the session token in Windows PowerShell; the token stays in a variable and is never printed:
 
 ```powershell
 $api = 'http://127.0.0.1:8081/api/v1'

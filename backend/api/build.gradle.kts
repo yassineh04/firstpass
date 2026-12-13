@@ -30,6 +30,13 @@ dependencies {
     testImplementation(libs.spring.boot.starter.security.oauth2.resource.server.test)
 }
 
+// openapi.json is the API contract the dashboard's types come from; -PupdateOpenApi rewrites it.
+tasks.test {
+    // A file collection, so the first run with -PupdateOpenApi works before the file exists.
+    inputs.files("openapi.json").withPropertyName("openApiContract")
+    systemProperty("firstpass.openapi.update", providers.gradleProperty("updateOpenApi").isPresent)
+}
+
 // The .env file is read from the repository root, as local-dev does.
 tasks.named<JavaExec>("bootRun") {
     workingDir = rootDir.parentFile

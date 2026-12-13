@@ -23,3 +23,4 @@ To add a record, copy [template.md](template.md), give it the next number and op
 | [0015](0015-json-logs-without-powertools.md) | JSON logs with a small logger, without Powertools | Accepted |
 | [0016](0016-deployment-ready-without-a-cloud-account.md) | Ready to deploy, without a cloud account | Accepted |
 | [0017](0017-dashboard-settings-with-file-rules.md) | Dashboard settings use the file's rules, and the file comes from the last review | Accepted |
+| [0018](0018-generated-api-types-hand-written-client.md) | Dashboard API types are generated from a committed contract; the client is hand-written | Accepted |
