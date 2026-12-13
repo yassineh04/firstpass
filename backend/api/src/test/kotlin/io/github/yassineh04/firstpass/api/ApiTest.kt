@@ -97,6 +97,7 @@ abstract class ApiTest {
     fun setUpMvc() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
         github.failing = false
+        github.redirects.clear()
         dashboard.clear()
         counts.reviews.clear()
         repositorySettings.saved.clear()
@@ -220,6 +221,9 @@ abstract class ApiTest {
         @DynamicPropertySource
         fun settings(registry: DynamicPropertyRegistry) {
             registry.add("firstpass.session.signing-key") { Base64.getEncoder().encodeToString(signingKey) }
+            // Not credentials: GitHub is a fake, which never receives them.
+            registry.add("firstpass.github.client-id") { "Iv1.test-client" }
+            registry.add("firstpass.github.client-secret") { "test-client-secret" }
         }
     }
 }
@@ -228,17 +232,24 @@ abstract class ApiTest {
 class FakeGitHubUsers : GitHubUserPort {
     var failing = false
 
+    /** The callback URL of each call, as GitHub would compare it with the registered one. */
+    val redirects = CopyOnWriteArrayList<String>()
+
     override fun authorizeUrl(
         state: String,
         codeChallenge: String,
         redirectUri: String,
-    ) = "https://github.test/login/oauth/authorize?state=$state&code_challenge=$codeChallenge"
+    ): String {
+        redirects += redirectUri
+        return "https://github.test/login/oauth/authorize?state=$state&code_challenge=$codeChallenge"
+    }
 
     override fun exchangeCode(
         code: String,
         codeVerifier: String,
         redirectUri: String,
     ): UserToken {
+        redirects += redirectUri
         if (failing) throw GitHubApiException(502, "GET /user failed with HTTP 502")
         return UserToken("ghu_for_$code")
     }

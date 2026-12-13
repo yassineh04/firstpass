@@ -47,7 +47,8 @@ class ApiFoundationTest : ApiTest() {
                 .perform(
                     options("/api/v1/health")
                         .header(HttpHeaders.ORIGIN, "http://localhost:5173")
-                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"),
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization"),
                 ).andReturn()
                 .response
         val refused =
@@ -61,8 +62,22 @@ class ApiFoundationTest : ApiTest() {
 
         allowed.status shouldBe 200
         allowed.getHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN) shouldBe "http://localhost:5173"
+        allowed.getHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS) shouldBe "authorization"
+        allowed.getHeader(HttpHeaders.ACCESS_CONTROL_MAX_AGE) shouldBe "3600"
         refused.status shouldBe 403
         refused.getHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN) shouldBe null
+    }
+
+    @Test
+    fun `lets the dashboard read the answers of Spring Security too, such as an expired session`() {
+        val response =
+            mvc
+                .perform(get("/api/v1/me").header(HttpHeaders.ORIGIN, "http://localhost:5173"))
+                .andReturn()
+                .response
+
+        response.status shouldBe 401
+        response.getHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN) shouldBe "http://localhost:5173"
     }
 
     @Test

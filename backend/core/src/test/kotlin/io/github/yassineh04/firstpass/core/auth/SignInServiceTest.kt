@@ -22,7 +22,7 @@ class SignInServiceTest {
     private val store = MemorySignInStore()
     private val secrets =
         ArrayDeque(listOf("state-1", "verifier-1", "session-1", "exchange-1", "state-2", "verifier-2"))
-    private val service = SignInService(github, store, clock, REDIRECT) { secrets.removeFirst() }
+    private val service = SignInService(github, store, clock, { REDIRECT }) { secrets.removeFirst() }
 
     @Test
     fun `starts on GitHub with a state and a PKCE challenge, and keeps the secret on the server for 10 minutes`() {
@@ -31,6 +31,23 @@ class SignInServiceTest {
         url shouldBe "github:authorize?state=state-1&challenge=${Pkce.challenge("verifier-1")}&redirect=$REDIRECT"
         store.pending.values.single() shouldBe
             PendingSignIn("state-1", "verifier-1", "/repos/7", t0.plus(Duration.ofMinutes(10)))
+    }
+
+    @Test
+    fun `reads the redirect URI when a sign-in needs it, not when the service is built`() {
+        var reads = 0
+        val service =
+            SignInService(github, store, clock, {
+                reads++
+                REDIRECT
+            }) { secrets.removeFirst() }
+        reads shouldBe 0
+
+        service.start("/repos/7")
+        service.complete(code = "github-code", state = "state-1", error = null)
+
+        reads shouldBe 2
+        github.exchanges shouldContainExactly listOf(Triple("github-code", "verifier-1", REDIRECT))
     }
 
     @Test

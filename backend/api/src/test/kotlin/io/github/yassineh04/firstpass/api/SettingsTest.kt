@@ -1,5 +1,6 @@
 package io.github.yassineh04.firstpass.api
 
+import io.github.yassineh04.firstpass.api.auth.LocalSignInConfiguration
 import io.github.yassineh04.firstpass.api.auth.SessionKey
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -56,4 +57,42 @@ class SettingsTest {
             it shouldNotContain short
         }
     }
+
+    @Test
+    fun `stops at startup on this machine when a sign-in setting is missing, naming the variable`() {
+        val key = Base64.getEncoder().encodeToString(ByteArray(32) { it.toByte() })
+
+        LocalSignInConfiguration(properties("Iv1.client", "client-secret-value", key))
+            .signInSettingsSource()
+            .load()
+            .redirectUri shouldBe "http://127.0.0.1:8081/api/v1/auth/callback"
+        shouldThrow<IllegalArgumentException> {
+            LocalSignInConfiguration(properties(" ", "client-secret-value", key)).signInSettingsSource()
+        }.message shouldContain "GITHUB_CLIENT_ID"
+        shouldThrow<IllegalArgumentException> {
+            LocalSignInConfiguration(properties("Iv1.client", "", key)).signInSettingsSource()
+        }.message shouldContain "GITHUB_CLIENT_SECRET"
+        shouldThrow<IllegalArgumentException> {
+            LocalSignInConfiguration(properties("Iv1.client", "client-secret-value", "")).signInSettingsSource()
+        }.message shouldContain "FIRSTPASS_JWT_SIGNING_KEY"
+    }
+
+    @Test
+    fun `allows the origin of the dashboard, without its path`() {
+        properties(dashboardUrl = "https://yassineh04.github.io/firstpass/").dashboardOrigin shouldBe
+            "https://yassineh04.github.io"
+        properties(dashboardUrl = "http://localhost:5173/").dashboardOrigin shouldBe "http://localhost:5173"
+    }
+
+    private fun properties(
+        clientId: String = "Iv1.client",
+        clientSecret: String = "client-secret-value",
+        signingKey: String = "",
+        dashboardUrl: String = "http://localhost:5173/",
+    ) = ApiProperties(
+        dashboardUrl,
+        ApiProperties.GitHub(clientId, clientSecret, "http://127.0.0.1:8081/api/v1/auth/callback"),
+        ApiProperties.SessionSettings(signingKey),
+        ApiProperties.DynamoDb("", "firstpass"),
+    )
 }

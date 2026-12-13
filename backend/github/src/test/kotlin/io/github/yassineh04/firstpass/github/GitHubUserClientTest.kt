@@ -33,6 +33,7 @@ class GitHubUserClientTest {
     private val credentials = UserAuthCredentials("Iv1.test-client", "test-client-secret")
     private val redirect = "http://127.0.0.1:8081/api/v1/auth/callback"
     private val token = UserToken("ghu_test")
+    private var credentialReads = 0
     private lateinit var client: GitHubUserClient
 
     @BeforeEach
@@ -40,7 +41,11 @@ class GitHubUserClientTest {
         server.start()
         val base = URI.create(server.baseUrl())
         val http = GitHubHttp(base, MovableClock(Instant.parse("2026-12-11T10:00:00Z")), { })
-        client = GitHubUserClient(http, credentials, webBaseUrl = base)
+        client =
+            GitHubUserClient(http, {
+                credentialReads++
+                credentials
+            }, webBaseUrl = base)
     }
 
     @AfterEach
@@ -59,6 +64,15 @@ class GitHubUserClientTest {
                 "code_challenge" to "challenge-1",
                 "code_challenge_method" to "S256",
             )
+    }
+
+    @Test
+    fun `reads the credentials when a call needs them, not when the client is built`() {
+        credentialReads shouldBe 0
+
+        client.authorizeUrl("state-1", "challenge-1", redirect)
+
+        credentialReads shouldBe 1
     }
 
     @Test

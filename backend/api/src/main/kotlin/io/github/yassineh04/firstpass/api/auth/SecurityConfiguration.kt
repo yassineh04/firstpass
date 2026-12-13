@@ -1,5 +1,6 @@
 package io.github.yassineh04.firstpass.api.auth
 
+import io.github.yassineh04.firstpass.api.FailureProblemFilter
 import io.github.yassineh04.firstpass.api.ProblemResponses
 import io.github.yassineh04.firstpass.core.auth.SignInService
 import org.springframework.context.annotation.Bean
@@ -8,6 +9,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.invoke
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.web.filter.CorsFilter
 
 /**
  * Every route needs a session token, except the public routes of design 9. The API keeps no HTTP
@@ -23,8 +25,9 @@ class SecurityConfiguration {
         problems: ProblemResponses,
     ): SecurityFilterChain {
         http {
-            // Uses the CORS settings of WebConfiguration.
+            // Uses the CORS settings of WebConfiguration, before any other filter of Spring Security.
             cors { }
+            addFilterAfter<CorsFilter>(FailureProblemFilter(problems))
             csrf { disable() }
             sessionManagement { sessionCreationPolicy = SessionCreationPolicy.STATELESS }
             authorizeHttpRequests {
