@@ -23,6 +23,37 @@
         "required" : [ "code" ],
         "type" : "object"
       },
+      "ExpectedView" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "max" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "maxItems" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "maxLength" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "min" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "values" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        },
+        "required" : [ "kind" ],
+        "type" : "object"
+      },
       "FileIssueView" : {
         "properties" : {
           "problem" : {
@@ -355,6 +386,13 @@
       },
       "SettingView" : {
         "properties" : {
+          "expected" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ExpectedView"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "key" : {
             "type" : "string"
           },

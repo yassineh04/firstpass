@@ -5,7 +5,7 @@ const isCI = !!process.env.CI
 
 /**
  * End-to-end and accessibility tests. See https://playwright.dev/docs/test-configuration.
- * Chromium only for now; Firefox and WebKit are added together with the dashboard pages.
+ * Chromium, Firefox and WebKit, the engines of the browsers the dashboard supports.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -21,7 +21,11 @@ export default defineConfig({
     locale: 'en-US',
     trace: 'on-first-retry',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+  ],
   webServer: {
     command: isCI ? 'npm run preview' : 'npm run dev',
     port: isCI ? 4173 : 5173,

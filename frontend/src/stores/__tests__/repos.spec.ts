@@ -124,4 +124,23 @@ describe('repos store', () => {
     expect(failure).toMatchObject({ status: 403, code: 'forbidden' })
     expect(repos.repositoriesOf(101)[0]?.enabled).toBe(false)
   })
+
+  it('finds a repository in the loaded lists, or one remembered from its own page', async () => {
+    const api = fakeFetch({
+      'GET /api/v1/installations': () => jsonAnswer(200, [installation()]),
+      'GET /api/v1/usage': () => jsonAnswer(200, [usage()]),
+      'GET /api/v1/installations/101/repos': () => jsonAnswer(200, [repository()]),
+    })
+    const repos = useReposStore()
+
+    expect(repos.find(201)).toBeNull()
+    repos.remember(repository({ id: 300, fullName: 'octo-org/other' }))
+    expect(repos.find(300)?.fullName).toBe('octo-org/other')
+
+    await repos.load(clientFor(api.fetch))
+    repos.remember(repository({ enabled: true }))
+
+    expect(repos.find(201)?.enabled).toBe(true)
+    expect(repos.repositoriesOf(101)[0]?.enabled).toBe(true)
+  })
 })

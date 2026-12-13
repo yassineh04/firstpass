@@ -117,13 +117,15 @@ Users sign in with GitHub through the app's own user authorization ([ADR 0005](d
 
 Once signed in, a user sees the installations FirstPass has recorded among theirs, the repositories they can reach with their permission on each, and today's reviews against the daily limit. Only an admin of a repository can enable or disable it. A private repository stays disabled until an admin enables it with an explicit `"consent": true`, and FirstPass records who consented and when. Permissions come from GitHub at sign-in and last as long as the session (1 hour).
 
-The settings page of a repository shows every setting, its value and where it comes from: the default, the dashboard or the `.firstpass.yml` file, which always wins. An admin saves dashboard settings with the keys and values of that file, under the same rules. A wrong setting refuses the whole save and every error is listed. The file's values come from a copy that the review worker keeps at each review, so the API never holds the app's private key ([ADR 0017](docs/adr/0017-dashboard-settings-with-file-rules.md)).
+The settings page of a repository shows every setting, its value and where it comes from: the default, the dashboard or the `.firstpass.yml` file, which always wins. An admin saves dashboard settings with the keys and values of that file, under the same rules. Each setting also says what the dashboard accepts for it, with its limits. A wrong setting refuses the whole save and every error is listed. The file's values come from a copy that the review worker keeps at each review, so the API never holds the app's private key ([ADR 0017](docs/adr/0017-dashboard-settings-with-file-rules.md)).
 
 The review history of a repository lists its reviews newest first, 20 per page, with a link to each pull request. The detail of a review lists its findings, each with a link to its line in the reviewed commit. Reviews and findings are kept 180 days.
 
 With the API running, `npm run dev` in `frontend/` serves the dashboard on `http://localhost:5173`. Its **Sign in with GitHub** button goes through the API to GitHub and back to the dashboard, which trades the one-time code for the session token. The token stays in memory only, so a reload signs in again; GitHub comes straight back while the app stays authorized. The public page *How it works* (`/#/how-it-works`) explains what is sent to the AI, which providers receive it, what FirstPass keeps and what the review cannot do.
 
 Once signed in, *My repositories* (`/#/repos`) shows each installation with today's reviews and a switch for each repository. Turning on a private repository first opens a dialog where its admin accepts how the AI providers treat its code. *Preferences* (`/#/settings`) picks the language and the theme (same as the device, light or dark); both stay in the browser.
+
+The name of a repository opens its page (`/#/repos/<id>`), with two tabs. *Reviews* lists its reviews, newest first, and adds older ones on demand; each opens the detail of a review (`/#/reviews/<id>`): its commit, models and duration, then its findings by file, each with its severity in words and a link to its line on GitHub. *Settings* shows every setting in use and where it comes from, what the `.firstpass.yml` file said at the last review and, for an admin, a form that saves dashboard settings. The form asks the API what each setting accepts, and when a save is refused, every wrong setting is listed at the top with a link to its field.
 
 ### Review a patch locally
 
@@ -149,8 +151,8 @@ npm ci                    # install the exact versions from package-lock.json
 npm run dev               # dashboard on http://localhost:5173
 npm run lint              # ESLint, including the no-hardcoded-text rule
 npm run test:coverage     # unit tests with the 70 % coverage threshold
-npx playwright install chromium   # once, before the first end-to-end run
-npm run test:e2e          # end-to-end and accessibility (axe) tests
+npx playwright install chromium firefox webkit   # once, before the first end-to-end run
+npm run test:e2e          # end-to-end and accessibility (axe) tests in the three engines
 ```
 
 The dashboard reads its settings from `VITE_` variables when it is built or served: copy [frontend/.env.example](frontend/.env.example) to `frontend/.env.local` to change the API address or to show the install button. These values end up in the page, so they are never secret.

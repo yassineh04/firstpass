@@ -11,6 +11,9 @@ const pages = [
   { name: 'sign-in error', path: '/#/auth?error=denied', heading: 'Signing in' },
   { name: 'repositories', path: '/#/repos', heading: 'My repositories' },
   { name: 'preferences', path: '/#/settings', heading: 'Preferences' },
+  { name: 'repository reviews', path: '/#/repos/201', heading: 'octo-org/api' },
+  { name: 'repository settings', path: '/#/repos/201/settings', heading: 'octo-org/api' },
+  { name: 'review detail', path: '/#/reviews/run-1', heading: 'Review of pull request #12' },
   { name: 'not found', path: '/#/does-not-exist', heading: 'Page not found' },
 ]
 
@@ -50,6 +53,27 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(results.violations).toEqual([])
   })
 }
+
+test('the settings form showing errors has no WCAG 2.1 AA violations', async ({
+  page,
+  baseURL,
+  browserName,
+}) => {
+  test.skip(
+    browserName === 'firefox',
+    "Playwright's Firefox crashes while axe checks this page after a field changes; Chromium and WebKit run this check.",
+  )
+  await fakeSignIn(page, baseURL ?? '')
+  await fakeDashboard(page, baseURL ?? '')
+  await page.goto('/#/repos/201/settings')
+  await page.getByLabel('Most comments on lines').fill('99')
+  await page.getByRole('button', { name: 'Save the settings' }).click()
+  await expect(page.getByRole('group', { name: /Nothing was saved/ })).toBeVisible()
+
+  const results = await new AxeBuilder({ page }).withTags(WCAG_21_AA).analyze()
+
+  expect(results.violations).toEqual([])
+})
 
 test('a dark theme chosen on a light system has no WCAG 2.1 AA violations', async ({
   page,

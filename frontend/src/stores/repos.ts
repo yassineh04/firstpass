@@ -12,6 +12,8 @@ export const useReposStore = defineStore('repos', () => {
   const installations = shallowRef<Installation[]>([])
   const repositories = shallowRef<ReadonlyMap<number, Repository[]>>(new Map())
   const usage = shallowRef<Usage[]>([])
+  /** Repositories seen on their own pages, opened from a link without this list loaded. */
+  const seen = shallowRef<ReadonlyMap<number, Repository>>(new Map())
 
   /** Loads everything again; on failure, what was loaded before stays. */
   async function load(api: ApiClient) {
@@ -40,6 +42,28 @@ export const useReposStore = defineStore('repos', () => {
     return usage.value.find((each) => each.installationId === installationId) ?? null
   }
 
+  /** A repository from the loaded lists, or from one of its pages; null when none showed it. */
+  function find(repoId: number): Repository | null {
+    for (const list of repositories.value.values()) {
+      const found = list.find((each) => each.id === repoId)
+      if (found) {
+        return found
+      }
+    }
+    return seen.value.get(repoId) ?? null
+  }
+
+  /** Keeps the latest state of a repository, as an API answer gives it, wherever it is shown. */
+  function remember(repository: Repository) {
+    repositories.value = new Map(
+      [...repositories.value].map(([installationId, list]) => [
+        installationId,
+        list.map((each) => (each.id === repository.id ? repository : each)),
+      ]),
+    )
+    seen.value = new Map(seen.value).set(repository.id, repository)
+  }
+
   /**
    * Turns reviews on or off for a repository (admins only). Turning on a private repository needs
    * `consent`, which the API records with the login and the time.
@@ -49,14 +73,9 @@ export const useReposStore = defineStore('repos', () => {
       path: { repoId },
       body: { enabled, consent },
     })
-    repositories.value = new Map(
-      [...repositories.value].map(([installationId, list]) => [
-        installationId,
-        list.map((each) => (each.id === updated.id ? updated : each)),
-      ]),
-    )
+    remember(updated)
     return updated
   }
 
-  return { installations, repositoriesOf, usageOf, load, setEnabled }
+  return { installations, repositoriesOf, usageOf, find, remember, load, setEnabled }
 })

@@ -8,7 +8,9 @@
   "common": {
     "retry": "Réessayer",
     "dismiss": "Fermer",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "yes": "Oui",
+    "no": "Non"
   },
   "language": {
     "label": "Langue",
@@ -41,7 +43,9 @@
     "not_found": "Cet élément n'existe pas, ou vous ne pouvez pas le voir.",
     "internal_error": "Une erreur est survenue chez FirstPass. Réessayez dans un instant.",
     "network_error": "FirstPass est injoignable. Vérifiez votre connexion, puis réessayez.",
-    "unknown_error": "Une erreur est survenue. Réessayez dans un instant."
+    "unknown_error": "Une erreur est survenue. Réessayez dans un instant.",
+    "invalid_settings": "Certains réglages ne sont pas valides ; rien n'a été enregistré.",
+    "invalid_cursor": "Cette page de revues n'est plus disponible. Rechargez les revues."
   },
   "pages": {
     "home": {
@@ -161,6 +165,109 @@
         "accept": "Accepter et activer"
       }
     },
+    "repository": {
+      "title": "Dépôt",
+      "back": "Retour à mes dépôts",
+      "summary": "{visibility} · Revues {reviews} · Votre accès : {access}",
+      "reviewsOn": "activées",
+      "reviewsOff": "désactivées",
+      "tabs": {
+        "label": "Sections du dépôt",
+        "reviews": "Revues",
+        "settings": "Réglages"
+      },
+      "reviews": {
+        "loading": "Chargement des revues…",
+        "empty": {
+          "title": "Aucune revue pour l'instant",
+          "body": "FirstPass relit une pull request quand elle est ouverte, rouverte, marquée prête pour la revue ou reçoit de nouveaux commits, tant que les revues sont activées. Les revues sont gardées 180 jours."
+        },
+        "intro": "Les revues des 180 derniers jours, les plus récentes d'abord.",
+        "caption": "Revues de ce dépôt",
+        "columns": {
+          "review": "Revue",
+          "started": "Début",
+          "status": "Résultat",
+          "findings": "Findings",
+          "github": "Sur GitHub"
+        },
+        "pullRequest": "Pull request #{number}",
+        "findingsCount": "{posted} en commentaires, {summarized} dans le résumé",
+        "onGitHub": "#{number} sur GitHub",
+        "more": "Charger plus de revues",
+        "loadingMore": "Chargement…",
+        "end": "Fin de la liste : 1 revue. | Fin de la liste : {count} revues."
+      },
+      "settings": {
+        "loading": "Chargement des réglages…",
+        "inUse": "Réglages appliqués",
+        "order": "Le fichier .firstpass.yml du dépôt l'emporte sur le dashboard, qui l'emporte sur la valeur par défaut.",
+        "columns": {
+          "setting": "Réglage",
+          "value": "Valeur",
+          "source": "Provenance"
+        },
+        "none": "Aucune valeur",
+        "file": {
+          "title": "Le fichier .firstpass.yml",
+          "notRead": "Aucune revue pour l'instant : le fichier .firstpass.yml n'a pas encore été lu.",
+          "read": "Lu sur {ref} à la dernière revue, le {date}.",
+          "missing": "Aucun fichier .firstpass.yml sur {ref} à la dernière revue, le {date}.",
+          "issues": "Problèmes trouvés dans le fichier :"
+        },
+        "change": "Modifier les réglages",
+        "adminOnly": "Seul un admin de ce dépôt peut modifier ses réglages.",
+        "formIntro": "Laissez un champ vide pour reprendre le fichier ou la valeur par défaut. Les valeurs sont celles du fichier .firstpass.yml.",
+        "lastSaved": "Dernier enregistrement par {login} le {date}.",
+        "saved": "Réglages enregistrés.",
+        "notSet": "Non défini ici",
+        "fileWins": "Le fichier .firstpass.yml définit ce réglage : ce champ n'est pas utilisé.",
+        "range": "De {min} à {max}.",
+        "patternsHint": "Un motif par ligne, {maxItems} motifs de {maxLength} caractères au plus.",
+        "characters": "{used} caractères sur {max}.",
+        "save": "Enregistrer les réglages",
+        "saving": "Enregistrement…",
+        "errors": {
+          "summary": "Rien n'a été enregistré. Corrigez ces réglages :",
+          "item": "{setting} : {message}",
+          "unknown": "Le dashboard ne peut pas enregistrer ce réglage.",
+          "tooManyPatterns": "Saisissez au plus {maxItems} motifs de {maxLength} caractères.",
+          "tooLong": "Saisissez au plus {max} caractères.",
+          "oneOf": "Choisissez une valeur parmi : {values}.",
+          "listOf": "Choisissez une ou plusieurs valeurs parmi : {values}.",
+          "wholeNumber": "Saisissez un nombre entier de {min} à {max}.",
+          "yesNo": "Choisissez oui ou non.",
+          "patterns": "Saisissez des motifs valides, un par ligne, comme docs/**.",
+          "invalid": "Cette valeur n'est pas acceptée."
+        }
+      }
+    },
+    "review": {
+      "title": "Revue",
+      "back": "Retour aux revues de {name}",
+      "heading": "Revue de la pull request #{number}",
+      "loading": "Chargement de la revue…",
+      "repository": "Dépôt",
+      "pullRequest": "Pull request",
+      "commit": "Commit",
+      "trigger": "Déclencheur",
+      "status": "Résultat",
+      "started": "Début",
+      "duration": "(durée : {seconds} s)",
+      "files": "Fichiers",
+      "filesCount": "{reviewed} relus, {skipped} ignorés",
+      "models": "Modèles",
+      "modelUsage": "{model} : {calls} appels, {tokens} jetons",
+      "noModel": "Aucun modèle n'a été appelé.",
+      "findings": "Findings",
+      "noFindings": "Aucun finding dans cette revue.",
+      "lines": "Lignes {start} à {end}",
+      "line": "Ligne {line}",
+      "suggestion": "Correction proposée",
+      "inline": "Publié en commentaire sur la ligne",
+      "inSummary": "Dans le résumé de la revue",
+      "viewCode": "{path}, ligne {line}, sur GitHub"
+    },
     "preferences": {
       "title": "Préférences",
       "intro": "Ces choix s'appliquent tout de suite et sont gardés dans ce navigateur seulement.",
@@ -175,6 +282,105 @@
       "title": "Page introuvable",
       "body": "Cette page n'existe pas ou a été déplacée.",
       "backHome": "Retour à l'accueil"
+    }
+  },
+  "severity": {
+    "CRITICAL": "Critique",
+    "MAJOR": "Majeur",
+    "MINOR": "Mineur",
+    "NIT": "Détail"
+  },
+  "category": {
+    "BUG": "Bogue",
+    "SECURITY": "Sécurité",
+    "PERFORMANCE": "Performance",
+    "RELIABILITY": "Fiabilité",
+    "TESTS": "Tests",
+    "READABILITY": "Lisibilité",
+    "MAINTAINABILITY": "Maintenabilité"
+  },
+  "reviewStatus": {
+    "PUBLISHED": "Publiée",
+    "NOTHING_NEW": "Rien à publier",
+    "PUBLISH_REJECTED": "Refusée par GitHub ; résumé dans le check",
+    "UNAVAILABLE": "Fournisseurs d'IA indisponibles",
+    "QUOTA_REACHED": "Limite du jour atteinte",
+    "OUTDATED": "Dépassée par un commit plus récent"
+  },
+  "reviewTrigger": {
+    "OPENED": "Pull request ouverte",
+    "REOPENED": "Pull request rouverte",
+    "READY_FOR_REVIEW": "Prête pour la revue",
+    "SYNCHRONIZE": "Nouveaux commits"
+  },
+  "settingSource": {
+    "DEFAULT": "Valeur par défaut",
+    "DASHBOARD": "Dashboard",
+    "FILE": "Fichier .firstpass.yml"
+  },
+  "configProblem": {
+    "INVALID_FILE": "Réglages invalides : tout le fichier est ignoré.",
+    "UNSUPPORTED_VERSION": "Version non prise en charge : tout le fichier est ignoré.",
+    "UNKNOWN_SETTING": "Réglage inconnu : ignoré.",
+    "INVALID_VALUE": "Valeur refusée : ignorée.",
+    "TOO_LONG": "Trop long : coupé à ce que FirstPass garde."
+  },
+  "settings": {
+    "enabled": {
+      "label": "Revues activées",
+      "hint": "Défini par l'interrupteur de Mes dépôts."
+    },
+    "language": {
+      "label": "Langue de la revue",
+      "hint": "La langue des commentaires."
+    },
+    "severity_threshold": {
+      "label": "Sévérité minimale publiée",
+      "hint": "Les findings sous cette sévérité sont écartés."
+    },
+    "max_comments": {
+      "label": "Commentaires sur les lignes, au plus",
+      "hint": "Les autres findings vont dans le résumé de la revue ; 0 les y met tous."
+    },
+    "comment_on": {
+      "label": "Lignes qui peuvent recevoir un commentaire",
+      "hint": "added_lines : lignes ajoutées seulement ; diff_context : aussi les lignes inchangées affichées autour."
+    },
+    "focus": {
+      "label": "Axes de revue",
+      "hint": "Les types de problèmes que la revue recherche."
+    },
+    "include": {
+      "label": "Fichiers à relire",
+      "hint": "Si défini, seuls les fichiers correspondants sont relus."
+    },
+    "exclude": {
+      "label": "Fichiers à écarter",
+      "hint": "Les fichiers correspondants ne sont jamais relus."
+    },
+    "max_changed_lines": {
+      "label": "Lignes modifiées, au plus",
+      "hint": "Une pull request plus grande n'est pas relue, et un commentaire explique pourquoi."
+    },
+    "suggestions": {
+      "label": "Corrections proposées",
+      "hint": "Si les commentaires peuvent proposer une modification à commiter."
+    },
+    "skip_drafts": {
+      "label": "Ignorer les pull requests en brouillon",
+      "hint": "Un brouillon est relu une fois marqué prêt pour la revue."
+    },
+    "skip_bot_authors": {
+      "label": "Ignorer les pull requests des bots",
+      "hint": "Comme celles ouvertes par Dependabot."
+    },
+    "provider": {
+      "label": "Fournisseur d'IA préféré",
+      "hint": "Essayé en premier ; auto garde Gemini en premier, puis Groq."
+    },
+    "instructions": {
+      "label": "Instructions de revue",
+      "hint": "Des consignes en plus pour l'IA, comme les conventions du projet."
     }
   },
   "footer": {

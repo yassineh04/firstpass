@@ -224,6 +224,18 @@ export interface components {
         ExchangeRequest: {
             code: string;
         };
+        ExpectedView: {
+            kind: string;
+            /** Format: int32 */
+            max?: number | null;
+            /** Format: int32 */
+            maxItems?: number | null;
+            /** Format: int32 */
+            maxLength?: number | null;
+            /** Format: int32 */
+            min?: number | null;
+            values?: string[] | null;
+        };
         FileIssueView: {
             /** @enum {string} */
             problem: "INVALID_FILE" | "UNSUPPORTED_VERSION" | "UNKNOWN_SETTING" | "INVALID_VALUE" | "TOO_LONG";
@@ -348,6 +360,7 @@ export interface components {
             trigger: "OPENED" | "REOPENED" | "READY_FOR_REVIEW" | "SYNCHRONIZE";
         };
         SettingView: {
+            expected?: components["schemas"]["ExpectedView"] | null;
             key: string;
             /** @enum {string} */
             source: "DEFAULT" | "DASHBOARD" | "FILE";

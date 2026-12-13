@@ -28,6 +28,11 @@ export default [
     {
       ...pluginPlaywright.configs['flat/recommended'],
       files: ['e2e/**/*.{test,spec}.{js,ts,jsx,tsx}'],
+      rules: {
+        ...pluginPlaywright.configs['flat/recommended'].rules,
+        // A test may skip one browser with a reason; a test skipped everywhere is still reported.
+        'playwright/no-skipped-test': ['warn', { allowConditional: true }],
+      },
     },
 
     {

@@ -10,6 +10,8 @@ const KNOWN_CODES = [
   'unauthenticated',
   'forbidden',
   'consent_required',
+  'invalid_settings',
+  'invalid_cursor',
   'not_found',
   'internal_error',
   // Set by the dashboard itself.

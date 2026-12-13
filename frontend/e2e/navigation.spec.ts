@@ -1,8 +1,14 @@
 import { expect, test } from '@playwright/test'
 
+// WebKit, like Safari by default, stops only on form controls with Tab, so these tests skip it.
+const WEBKIT_SKIPS_LINKS =
+  'WebKit, like Safari by default, does not move the focus to links with Tab.'
+
 test('the first Tab reaches the skip link, which moves focus to the main content', async ({
   page,
+  browserName,
 }) => {
+  test.skip(browserName === 'webkit', WEBKIT_SKIPS_LINKS)
   await page.goto('/')
 
   await page.keyboard.press('Tab')
@@ -38,7 +44,8 @@ test('the not-found page links back home and focus moves to the new heading', as
   await expect(heading).toBeFocused()
 })
 
-test('the header is usable with the keyboard alone', async ({ page }) => {
+test('the header is usable with the keyboard alone', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', WEBKIT_SKIPS_LINKS)
   await page.goto('/')
 
   await page.keyboard.press('Tab')
