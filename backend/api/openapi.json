@@ -1,0 +1,782 @@
+{
+  "components" : {
+    "schemas" : {
+      "ConsentView" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "by" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "at", "by" ],
+        "type" : "object"
+      },
+      "ExchangeRequest" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code" ],
+        "type" : "object"
+      },
+      "FileIssueView" : {
+        "properties" : {
+          "problem" : {
+            "enum" : [ "INVALID_FILE", "UNSUPPORTED_VERSION", "UNKNOWN_SETTING", "INVALID_VALUE", "TOO_LONG" ],
+            "type" : "string"
+          },
+          "setting" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "problem" ],
+        "type" : "object"
+      },
+      "FileSettingsView" : {
+        "properties" : {
+          "found" : {
+            "type" : "boolean"
+          },
+          "issues" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FileIssueView"
+            },
+            "type" : "array"
+          },
+          "readAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "ref" : {
+            "type" : "string"
+          },
+          "settings" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          }
+        },
+        "required" : [ "found", "issues", "readAt", "ref", "settings" ],
+        "type" : "object"
+      },
+      "FindingView" : {
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "category" : {
+            "enum" : [ "BUG", "SECURITY", "PERFORMANCE", "RELIABILITY", "TESTS", "READABILITY", "MAINTAINABILITY" ],
+            "type" : "string"
+          },
+          "confidence" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "index" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "inline" : {
+            "type" : "boolean"
+          },
+          "line" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "severity" : {
+            "enum" : [ "CRITICAL", "MAJOR", "MINOR", "NIT" ],
+            "type" : "string"
+          },
+          "startLine" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "suggestion" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "body", "category", "confidence", "index", "inline", "line", "path", "severity", "title", "url" ],
+        "type" : "object"
+      },
+      "Health" : {
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "status", "version" ],
+        "type" : "object"
+      },
+      "InstallationView" : {
+        "properties" : {
+          "account" : {
+            "type" : "string"
+          },
+          "accountType" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "suspended" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "account", "accountType", "id", "suspended" ],
+        "type" : "object"
+      },
+      "Profile" : {
+        "properties" : {
+          "avatarUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "login" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "login" ],
+        "type" : "object"
+      },
+      "ProviderUsageView" : {
+        "properties" : {
+          "calls" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          },
+          "provider" : {
+            "type" : "string"
+          },
+          "tokensIn" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tokensOut" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "calls", "provider", "tokensIn", "tokensOut" ],
+        "type" : "object"
+      },
+      "RepositorySettingsView" : {
+        "properties" : {
+          "dashboard" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "file" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/FileSettingsView"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "repository" : {
+            "$ref" : "#/components/schemas/RepositoryView"
+          },
+          "settings" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SettingView"
+            },
+            "type" : "array"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "updatedBy" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "dashboard", "repository", "settings" ],
+        "type" : "object"
+      },
+      "RepositoryUpdate" : {
+        "properties" : {
+          "consent" : {
+            "type" : "boolean"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "consent", "enabled" ],
+        "type" : "object"
+      },
+      "RepositoryView" : {
+        "properties" : {
+          "consent" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ConsentView"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "permission" : {
+            "enum" : [ "ADMIN", "WRITE", "READ" ],
+            "type" : "string"
+          },
+          "private" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "enabled", "fullName", "id", "permission", "private" ],
+        "type" : "object"
+      },
+      "ReviewDetailView" : {
+        "properties" : {
+          "findings" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FindingView"
+            },
+            "type" : "array"
+          },
+          "repository" : {
+            "$ref" : "#/components/schemas/RepositoryView"
+          },
+          "review" : {
+            "$ref" : "#/components/schemas/ReviewView"
+          }
+        },
+        "required" : [ "findings", "repository", "review" ],
+        "type" : "object"
+      },
+      "ReviewPageView" : {
+        "properties" : {
+          "next" : {
+            "type" : [ "string", "null" ]
+          },
+          "repository" : {
+            "$ref" : "#/components/schemas/RepositoryView"
+          },
+          "reviews" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "repository", "reviews" ],
+        "type" : "object"
+      },
+      "ReviewView" : {
+        "properties" : {
+          "durationMs" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "filesReviewed" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "filesSkipped" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "findingsPosted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "findingsSummarized" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "headSha" : {
+            "type" : "string"
+          },
+          "providers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProviderUsageView"
+            },
+            "type" : "array"
+          },
+          "pullRequest" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "pullRequestUrl" : {
+            "type" : "string"
+          },
+          "receivedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "runId" : {
+            "type" : "string"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "PUBLISHED", "NOTHING_NEW", "PUBLISH_REJECTED", "UNAVAILABLE", "QUOTA_REACHED", "OUTDATED" ],
+            "type" : "string"
+          },
+          "trigger" : {
+            "enum" : [ "OPENED", "REOPENED", "READY_FOR_REVIEW", "SYNCHRONIZE" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "durationMs", "filesReviewed", "filesSkipped", "findingsPosted", "findingsSummarized", "headSha", "providers", "pullRequest", "pullRequestUrl", "receivedAt", "runId", "startedAt", "status", "trigger" ],
+        "type" : "object"
+      },
+      "SettingView" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "source" : {
+            "enum" : [ "DEFAULT", "DASHBOARD", "FILE" ],
+            "type" : "string"
+          },
+          "value" : { }
+        },
+        "required" : [ "key", "source", "value" ],
+        "type" : "object"
+      },
+      "SignedIn" : {
+        "properties" : {
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          },
+          "tokenType" : {
+            "type" : "string"
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/Profile"
+          }
+        },
+        "required" : [ "expiresAt", "token", "tokenType", "user" ],
+        "type" : "object"
+      },
+      "UsageView" : {
+        "properties" : {
+          "account" : {
+            "type" : "string"
+          },
+          "installationId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "limit" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "resetsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reviews" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "account", "installationId", "limit", "resetsAt", "reviews" ],
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "title" : "FirstPass dashboard API",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/auth/callback" : {
+      "get" : {
+        "operationId" : "callback",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "code",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "state",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "error",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/exchange" : {
+      "post" : {
+        "operationId" : "exchange",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExchangeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SignedIn"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/login" : {
+      "get" : {
+        "operationId" : "login",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "returnTo",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/logout" : {
+      "post" : {
+        "operationId" : "logout",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/health" : {
+      "get" : {
+        "operationId" : "health",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Health"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "health-controller" ]
+      }
+    },
+    "/api/v1/installations" : {
+      "get" : {
+        "operationId" : "installations",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/InstallationView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dashboard-controller" ]
+      }
+    },
+    "/api/v1/installations/{installationId}/repos" : {
+      "get" : {
+        "operationId" : "repositories",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "installationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RepositoryView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dashboard-controller" ]
+      }
+    },
+    "/api/v1/me" : {
+      "get" : {
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Profile"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/repos/{repoId}" : {
+      "patch" : {
+        "operationId" : "update_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "repoId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RepositoryUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RepositoryView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dashboard-controller" ]
+      }
+    },
+    "/api/v1/repos/{repoId}/reviews" : {
+      "get" : {
+        "operationId" : "history",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "repoId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewPageView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reviews-controller" ]
+      }
+    },
+    "/api/v1/repos/{repoId}/settings" : {
+      "get" : {
+        "operationId" : "view",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "repoId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RepositorySettingsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "settings-controller" ]
+      },
+      "put" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "repoId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "additionalProperties" : { },
+                "type" : "object"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RepositorySettingsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "settings-controller" ]
+      }
+    },
+    "/api/v1/reviews/{runId}" : {
+      "get" : {
+        "operationId" : "detail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "runId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewDetailView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reviews-controller" ]
+      }
+    },
+    "/api/v1/usage" : {
+      "get" : {
+        "operationId" : "usage",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/UsageView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dashboard-controller" ]
+      }
+    }
+  }
+}

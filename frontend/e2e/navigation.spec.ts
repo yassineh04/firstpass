@@ -37,3 +37,27 @@ test('the not-found page links back home and focus moves to the new heading', as
   await expect(heading).toHaveText('AI first-pass code review for GitHub')
   await expect(heading).toBeFocused()
 })
+
+test('the header is usable with the keyboard alone', async ({ page }) => {
+  await page.goto('/')
+
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'FirstPass', exact: true })).toBeFocused()
+  await page.keyboard.press('Tab')
+  const howItWorks = page.getByRole('navigation', { name: 'Main' }).getByRole('link')
+  await expect(howItWorks).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByLabel('Language')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(
+    page.getByRole('banner').getByRole('button', { name: 'Sign in with GitHub' }),
+  ).toBeFocused()
+
+  await howItWorks.focus()
+  await page.keyboard.press('Enter')
+  const heading = page.getByRole('heading', { level: 1 })
+  await expect(heading).toHaveText('How FirstPass works')
+  await expect(heading).toBeFocused()
+  await expect(howItWorks).toHaveAttribute('aria-current', 'page')
+})

@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { nextTick, onUnmounted, useTemplateRef, watchEffect } from 'vue'
+import { useTemplateRef, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, RouterView, START_LOCATION, useRoute, useRouter } from 'vue-router'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 
-import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
+import SiteHeader from '@/components/SiteHeader.vue'
+import { useAnnouncer } from '@/composables/useAnnouncer'
+import { useFocusOnRouteChange } from '@/composables/useFocusOnRouteChange'
 
 const { t, locale } = useI18n()
 const route = useRoute()
-const router = useRouter()
 const main = useTemplateRef<HTMLElement>('main')
+const { message } = useAnnouncer()
 
 // Keep the page language and the tab title in sync with the chosen locale (WCAG 3.1.1, 2.4.2).
 watchEffect(() => {
@@ -17,20 +19,12 @@ watchEffect(() => {
   document.title = titleKey ? `${t(titleKey)} · ${t('app.name')}` : t('app.name')
 })
 
+useFocusOnRouteChange(main)
+
 // The URL hash belongs to the router, so the skip link moves focus itself.
 function skipToContent() {
   main.value?.focus()
 }
-
-// After an in-app navigation, move focus to the new page heading so screen readers announce it.
-const removeAfterEach = router.afterEach(async (_to, from) => {
-  if (from === START_LOCATION) {
-    return
-  }
-  await nextTick()
-  main.value?.querySelector<HTMLElement>('h1')?.focus()
-})
-onUnmounted(removeAfterEach)
 </script>
 
 <template>
@@ -45,12 +39,7 @@ onUnmounted(removeAfterEach)
       {{ t('a11y.skipToContent') }}
     </a>
 
-    <header class="border-b border-slate-200 dark:border-slate-800">
-      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-3">
-        <RouterLink to="/" class="text-lg font-semibold">{{ t('app.name') }}</RouterLink>
-        <LanguageSwitcher />
-      </div>
-    </header>
+    <SiteHeader />
 
     <main
       id="main-content"
@@ -62,9 +51,17 @@ onUnmounted(removeAfterEach)
     </main>
 
     <footer class="border-t border-slate-200 dark:border-slate-800">
-      <p class="mx-auto max-w-5xl px-4 py-4 text-sm text-slate-700 dark:text-slate-300">
-        {{ t('footer.tagline') }}
-      </p>
+      <div
+        class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 text-sm text-slate-700 dark:text-slate-300"
+      >
+        <p>{{ t('footer.tagline') }}</p>
+        <RouterLink to="/how-it-works" class="underline underline-offset-4">
+          {{ t('nav.howItWorks') }}
+        </RouterLink>
+      </div>
     </footer>
+
+    <!-- Page changes are read here by screen readers (design 12). -->
+    <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ message }}</div>
   </div>
 </template>

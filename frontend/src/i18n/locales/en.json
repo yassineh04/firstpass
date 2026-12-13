@@ -12,11 +12,100 @@
       "fr": "Français"
     }
   },
+  "nav": {
+    "label": "Main",
+    "howItWorks": "How it works",
+    "repos": "My repositories"
+  },
+  "auth": {
+    "signIn": "Sign in with GitHub",
+    "signInAgain": "Sign in again",
+    "signOut": "Sign out",
+    "signedInAs": "Signed in as {login}"
+  },
+  "errors": {
+    "invalid_state": "The sign-in took too long or was started in another tab.",
+    "denied": "FirstPass was not authorized on GitHub, so you are not signed in.",
+    "missing_code": "This page did not receive a sign-in code.",
+    "github_unavailable": "GitHub could not be reached. Try again in a moment.",
+    "invalid_exchange_code": "This sign-in link has expired or was already used.",
+    "unauthenticated": "Your session has ended.",
+    "forbidden": "You do not have permission to do this.",
+    "not_found": "This item does not exist, or you cannot see it.",
+    "internal_error": "Something went wrong at FirstPass. Try again in a moment.",
+    "network_error": "FirstPass could not be reached. Check your connection, then try again.",
+    "unknown_error": "Something went wrong. Try again in a moment."
+  },
   "pages": {
     "home": {
       "title": "AI first-pass code review for GitHub",
       "intro": "FirstPass posts a first review on your pull requests in under two minutes. It only comments: you keep every decision.",
-      "status": "The dashboard is under construction."
+      "install": "Install the GitHub App",
+      "openRepos": "Go to my repositories",
+      "transparency": "What FirstPass sends to the AI, and what it keeps"
+    },
+    "howItWorks": {
+      "title": "How FirstPass works",
+      "intro": "FirstPass asks an AI model for a first review of a pull request, then posts what it found as comments. This page explains what is sent, to whom, what is kept and what the review cannot do.",
+      "sent": {
+        "heading": "What is sent to the AI",
+        "items": {
+          "diff": "The changes of each reviewed file: added and removed lines, a few lines around them, and the file names.",
+          "pullRequest": "The number and title of the pull request, and its description cut to 2,000 characters.",
+          "instructions": "The review settings of the repository, and its review instructions, if any, cut to 1,000 characters."
+        },
+        "secrets": "Before anything is sent, values that look like secrets (access keys, private keys, tokens, passwords in connection strings or in assignments) are replaced by a placeholder. The review warns about them without repeating them.",
+        "neverSent": "Some files are never sent: environment files (.env), key and certificate files, lock files, build output, minified files and binary files. The rest of the repository is not sent either."
+      },
+      "providers": {
+        "heading": "AI providers",
+        "items": {
+          "gemini": "Gemini, by Google, on its free tier: the main provider.",
+          "groq": "Groq, on its free tier: used when Gemini is not available."
+        },
+        "geminiTerms": "On its free tier, Google may use what is sent to improve its products, and human reviewers may read it (Gemini API terms, effective March 23, 2026).",
+        "groqTerms": "Groq says it does not keep the content of requests by default. It may log them for up to 30 days to investigate failures or abuse.",
+        "consent": "This is why a private repository stays off until one of its admins turns FirstPass on and accepts this use of its code."
+      },
+      "kept": {
+        "heading": "What FirstPass keeps",
+        "items": {
+          "reviews": "For each review, for 180 days: the pull request number, the commit, when the review ran and how long it took, how many files and findings it had, and which model answered.",
+          "findings": "The findings, for 180 days: file, line, severity, title, explanation and suggested fix. A suggested fix can quote a few lines of code.",
+          "repositories": "The repositories where FirstPass is installed, whether each one is on, and who accepted the use of a private repository, and when.",
+          "settings": "The settings saved in the dashboard, and those read from the .firstpass.yml file at the last review, with values that look like secrets removed from its instructions.",
+          "counts": "The number of reviews and AI calls of each day, for the daily limits.",
+          "sessions": "Sign-in sessions, for one hour. Your GitHub token is used during the sign-in, then dropped: it is never stored."
+        },
+        "never": "FirstPass never stores diffs or what it sends to the AI, and its logs contain no code. Logs are kept for 7 days.",
+        "deletion": "When FirstPass is uninstalled or loses access to a repository, the data of that repository is deleted, its reviews and findings included."
+      },
+      "limits": {
+        "heading": "Known limits",
+        "items": {
+          "mistakes": "The AI can be wrong: it can miss problems and comment on code that is correct. Read each comment with a critical eye.",
+          "context": "It only sees the changed lines and a few lines around them, not the whole project.",
+          "quota": "Each installation gets at most 20 reviews a day, and the free tiers also limit the number of calls: on busy days, some pull requests get no review.",
+          "size": "Very large pull requests are reviewed in part, and the review lists the files it skipped."
+        }
+      },
+      "control": {
+        "heading": "You keep the decisions",
+        "items": {
+          "commentOnly": "FirstPass only posts comments. It never approves, requests changes, pushes, merges or resolves a conversation.",
+          "suggestions": "A suggested fix is applied only when a person chooses to commit it.",
+          "signed": "Each comment says it comes from FirstPass (AI) and names the model that wrote it.",
+          "settings": "An admin can turn FirstPass off for a repository at any time, or adjust it with a .firstpass.yml file."
+        }
+      }
+    },
+    "auth": {
+      "title": "Signing in",
+      "progress": "Signing you in…"
+    },
+    "repos": {
+      "title": "My repositories",
+      "upcoming": "Your installations and repositories will appear here."
     },
     "notFound": {
       "title": "Page not found",

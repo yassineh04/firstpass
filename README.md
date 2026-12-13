@@ -78,7 +78,7 @@ The development GitHub App and the webhook relay are described in [docs/github-a
 
 ### Requirements
 
-Requirements so far: JDK 21, Node.js 22.18 or later, and npm 11 to add or update frontend dependencies (npm 10 fails on the current dependency tree). Gradle itself is not needed: the wrapper downloads the right version. For the infrastructure, Terraform 1.16.7, or Docker to run the official images.
+Requirements so far: JDK 21, Node.js 22.22.2 or later (or 24.15 or later), and npm 11 to add or update frontend dependencies (npm 10 fails on the current dependency tree). Gradle itself is not needed: the wrapper downloads the right version. For the infrastructure, Terraform 1.16.7, or Docker to run the official images.
 
 ### Backend
 
@@ -121,6 +121,8 @@ The settings page of a repository shows every setting, its value and where it co
 
 The review history of a repository lists its reviews newest first, 20 per page, with a link to each pull request. The detail of a review lists its findings, each with a link to its line in the reviewed commit. Reviews and findings are kept 180 days.
 
+With the API running, `npm run dev` in `frontend/` serves the dashboard on `http://localhost:5173`. Its **Sign in with GitHub** button goes through the API to GitHub and back to the dashboard, which trades the one-time code for the session token. The token stays in memory only, so a reload signs in again; GitHub comes straight back while the app stays authorized. The public page *How it works* (`/#/how-it-works`) explains what is sent to the AI, which providers receive it, what FirstPass keeps and what the review cannot do.
+
 ### Review a patch locally
 
 The `eval` module runs the same review pipeline as the app on a git diff and prints the result as JSON. Paths are relative to the repository root.
@@ -147,6 +149,17 @@ npm run lint              # ESLint, including the no-hardcoded-text rule
 npm run test:coverage     # unit tests with the 70 % coverage threshold
 npx playwright install chromium   # once, before the first end-to-end run
 npm run test:e2e          # end-to-end and accessibility (axe) tests
+```
+
+The dashboard reads its settings from `VITE_` variables when it is built or served: copy [frontend/.env.example](frontend/.env.example) to `frontend/.env.local` to change the API address or to show the install button. These values end up in the page, so they are never secret.
+
+The API types come from the API contract, [backend/api/openapi.json](backend/api/openapi.json), which an API test keeps equal to what the API serves ([ADR 0018](docs/adr/0018-generated-api-types-hand-written-client.md)). After a change to the API routes or their JSON:
+
+```bash
+cd backend
+./gradlew :api:test --tests '*OpenApiContractTest' -PupdateOpenApi   # rewrite the contract
+cd ../frontend
+npm run api:types         # regenerate src/api/schema.d.ts, then commit both files
 ```
 
 ### Infrastructure

@@ -1,11 +1,20 @@
-import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
+import {
+  createRouter,
+  createWebHashHistory,
+  type RouteRecordRaw,
+  type RouterHistory,
+} from 'vue-router'
 
 import HomePage from '@/pages/HomePage.vue'
 
+import { requireSignIn } from './guards'
+
 declare module 'vue-router' {
   interface RouteMeta {
-    /** Translation key of the page title, shown in the browser tab. */
+    /** Translation key of the page title, shown in the browser tab and announced. */
     titleKey?: string
+    /** The page needs a session: a signed-out visitor is sent to sign in first. */
+    requiresAuth?: boolean
   }
 }
 
@@ -17,6 +26,24 @@ export const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'pages.home.title' },
   },
   {
+    path: '/how-it-works',
+    name: 'how-it-works',
+    component: () => import('@/pages/HowItWorksPage.vue'),
+    meta: { titleKey: 'pages.howItWorks.title' },
+  },
+  {
+    path: '/auth',
+    name: 'auth',
+    component: () => import('@/pages/AuthCallbackPage.vue'),
+    meta: { titleKey: 'pages.auth.title' },
+  },
+  {
+    path: '/repos',
+    name: 'repos',
+    component: () => import('@/pages/ReposPage.vue'),
+    meta: { titleKey: 'pages.repos.title', requiresAuth: true },
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     component: () => import('@/pages/NotFoundPage.vue'),
@@ -24,10 +51,12 @@ export const routes: RouteRecordRaw[] = [
   },
 ]
 
-const router = createRouter({
+/** The dashboard's router; the app needs Pinia first, for the sign-in guard. */
+export function createAppRouter(
   // GitHub Pages cannot rewrite URLs, so routes live in the URL hash (see ADR 0010).
-  history: createWebHashHistory(import.meta.env.BASE_URL),
-  routes,
-})
-
-export default router
+  history: RouterHistory = createWebHashHistory(import.meta.env.BASE_URL),
+) {
+  const router = createRouter({ history, routes })
+  router.beforeEach(requireSignIn)
+  return router
+}
