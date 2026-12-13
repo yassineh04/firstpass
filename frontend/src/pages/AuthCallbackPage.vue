@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { type LocationQueryValue, useRoute, useRouter } from 'vue-router'
 
 import { errorMessageKey } from '@/api/errors'
-import { ApiError, UNKNOWN_ERROR } from '@/api/problem'
+import { errorCodeOf } from '@/api/problem'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import { safeReturnTo } from '@/router/returnTo'
@@ -38,7 +38,7 @@ onMounted(async () => {
     await auth.completeSignIn(code)
     await router.replace(returnTo)
   } catch (cause) {
-    failure.value = cause instanceof ApiError ? cause.code : UNKNOWN_ERROR
+    failure.value = errorCodeOf(cause)
   }
 })
 </script>

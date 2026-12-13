@@ -10,6 +10,9 @@ const { t } = useI18n()
 const auth = useAuthStore()
 const router = useRouter()
 
+const navLink =
+  'underline-offset-4 hover:underline aria-[current=page]:font-semibold aria-[current=page]:underline'
+
 async function signOut() {
   await auth.signOut()
   await router.push('/')
@@ -24,21 +27,16 @@ async function signOut() {
         <nav :aria-label="t('nav.label')">
           <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
             <li>
-              <RouterLink
-                to="/how-it-works"
-                class="underline-offset-4 hover:underline aria-[current=page]:font-semibold aria-[current=page]:underline"
-              >
-                {{ t('nav.howItWorks') }}
-              </RouterLink>
+              <RouterLink to="/how-it-works" :class="navLink">{{ t('nav.howItWorks') }}</RouterLink>
             </li>
-            <li v-if="auth.user">
-              <RouterLink
-                to="/repos"
-                class="underline-offset-4 hover:underline aria-[current=page]:font-semibold aria-[current=page]:underline"
-              >
-                {{ t('nav.repos') }}
-              </RouterLink>
-            </li>
+            <template v-if="auth.user">
+              <li>
+                <RouterLink to="/repos" :class="navLink">{{ t('nav.repos') }}</RouterLink>
+              </li>
+              <li>
+                <RouterLink to="/settings" :class="navLink">{{ t('nav.preferences') }}</RouterLink>
+              </li>
+            </template>
           </ul>
         </nav>
       </div>

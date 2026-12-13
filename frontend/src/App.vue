@@ -6,6 +6,7 @@ import { RouterLink, RouterView, useRoute } from 'vue-router'
 import SiteHeader from '@/components/SiteHeader.vue'
 import { useAnnouncer } from '@/composables/useAnnouncer'
 import { useFocusOnRouteChange } from '@/composables/useFocusOnRouteChange'
+import { useTheme } from '@/composables/useTheme'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -20,6 +21,7 @@ watchEffect(() => {
 })
 
 useFocusOnRouteChange(main)
+useTheme()
 
 // The URL hash belongs to the router, so the skip link moves focus itself.
 function skipToContent() {

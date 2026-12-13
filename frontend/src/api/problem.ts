@@ -29,6 +29,11 @@ export class ApiError extends Error {
   }
 }
 
+/** The stable code of any failure: an ApiError's own, UNKNOWN_ERROR for anything else. */
+export function errorCodeOf(error: unknown): string {
+  return error instanceof ApiError ? error.code : UNKNOWN_ERROR
+}
+
 function isProblem(value: unknown): value is Problem {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

@@ -44,6 +44,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'pages.repos.title', requiresAuth: true },
   },
   {
+    path: '/settings',
+    name: 'preferences',
+    component: () => import('@/pages/PreferencesPage.vue'),
+    meta: { titleKey: 'pages.preferences.title', requiresAuth: true },
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     component: () => import('@/pages/NotFoundPage.vue'),

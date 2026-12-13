@@ -5,6 +5,11 @@
   "a11y": {
     "skipToContent": "Aller au contenu principal"
   },
+  "common": {
+    "retry": "Réessayer",
+    "dismiss": "Fermer",
+    "cancel": "Annuler"
+  },
   "language": {
     "label": "Langue",
     "names": {
@@ -15,7 +20,8 @@
   "nav": {
     "label": "Principale",
     "howItWorks": "Fonctionnement",
-    "repos": "Mes dépôts"
+    "repos": "Mes dépôts",
+    "preferences": "Préférences"
   },
   "auth": {
     "signIn": "Se connecter avec GitHub",
@@ -31,6 +37,7 @@
     "invalid_exchange_code": "Ce lien de connexion a expiré ou a déjà servi.",
     "unauthenticated": "Votre session est terminée.",
     "forbidden": "Vous n'avez pas la permission de faire cela.",
+    "consent_required": "Un dépôt privé ne s'active qu'une fois qu'un de ses admins a accepté l'usage de son code.",
     "not_found": "Cet élément n'existe pas, ou vous ne pouvez pas le voir.",
     "internal_error": "Une erreur est survenue chez FirstPass. Réessayez dans un instant.",
     "network_error": "FirstPass est injoignable. Vérifiez votre connexion, puis réessayez.",
@@ -105,7 +112,64 @@
     },
     "repos": {
       "title": "Mes dépôts",
-      "upcoming": "Vos installations et vos dépôts apparaîtront ici."
+      "intro": "Activez ou désactivez FirstPass pour chaque dépôt. Seul un admin du dépôt peut le changer.",
+      "loading": "Chargement de vos dépôts…",
+      "empty": {
+        "title": "Aucune installation pour l'instant",
+        "body": "FirstPass n'est installé sur aucun compte que vous voyez, ou GitHub ne l'en a pas encore informé."
+      },
+      "suspended": "Cette installation est suspendue sur GitHub : FirstPass ne relit pas ses pull requests.",
+      "usage": "Revues aujourd'hui : {reviews} sur {limit}.",
+      "resets": "Le compteur repart à zéro le {when}.",
+      "limitReached": "Limite du jour atteinte : les nouvelles pull requests ne sont pas relues d'ici là.",
+      "noRepositories": {
+        "title": "Aucun dépôt ici",
+        "body": "Vous ne voyez aucun dépôt de cette installation."
+      },
+      "tableCaption": "Dépôts de {account}",
+      "columns": {
+        "name": "Dépôt",
+        "visibility": "Visibilité",
+        "permission": "Votre accès",
+        "reviews": "Revues"
+      },
+      "visibility": {
+        "private": "Privé",
+        "public": "Public"
+      },
+      "permissions": {
+        "ADMIN": "Admin",
+        "WRITE": "Écriture",
+        "READ": "Lecture"
+      },
+      "switchLabel": "Revues pour {name}",
+      "on": "Activées",
+      "off": "Désactivées",
+      "adminOnly": "Seul un admin de ce dépôt peut activer ou désactiver les revues.",
+      "consentGiven": "Usage accepté par {login} le {date}.",
+      "turnedOn": "Les revues sont activées pour {name}.",
+      "turnedOff": "Les revues sont désactivées pour {name}.",
+      "changeFailed": "{name} n'a pas été modifié. {reason}",
+      "consent": {
+        "title": "Activer les revues pour {name} ?",
+        "intro": "{name} est privé. Quand FirstPass relit une de ses pull requests :",
+        "sent": "les lignes modifiées de chaque fichier relu, ainsi que le titre et la description de la pull request, sont envoyés au fournisseur d'IA ;",
+        "gemini": "avec l'offre gratuite de Gemini, Google peut s'en servir pour améliorer ses produits, et des personnes peuvent les lire ;",
+        "groq": "Groq, utilisé quand Gemini n'est pas disponible, ne les garde pas par défaut, mais peut les journaliser jusqu'à 30 jours.",
+        "record": "N'acceptez que si vous avez le droit de partager ce code de cette façon. Votre login GitHub et l'heure sont enregistrés avec votre accord.",
+        "learnMore": "Ce que FirstPass envoie à l'IA, et ce qu'il garde",
+        "accept": "Accepter et activer"
+      }
+    },
+    "preferences": {
+      "title": "Préférences",
+      "intro": "Ces choix s'appliquent tout de suite et sont gardés dans ce navigateur seulement.",
+      "theme": {
+        "legend": "Thème",
+        "system": "Comme mon appareil",
+        "light": "Clair",
+        "dark": "Sombre"
+      }
     },
     "notFound": {
       "title": "Page introuvable",

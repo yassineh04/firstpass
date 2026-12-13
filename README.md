@@ -123,6 +123,8 @@ The review history of a repository lists its reviews newest first, 20 per page, 
 
 With the API running, `npm run dev` in `frontend/` serves the dashboard on `http://localhost:5173`. Its **Sign in with GitHub** button goes through the API to GitHub and back to the dashboard, which trades the one-time code for the session token. The token stays in memory only, so a reload signs in again; GitHub comes straight back while the app stays authorized. The public page *How it works* (`/#/how-it-works`) explains what is sent to the AI, which providers receive it, what FirstPass keeps and what the review cannot do.
 
+Once signed in, *My repositories* (`/#/repos`) shows each installation with today's reviews and a switch for each repository. Turning on a private repository first opens a dialog where its admin accepts how the AI providers treat its code. *Preferences* (`/#/settings`) picks the language and the theme (same as the device, light or dark); both stay in the browser.
+
 ### Review a patch locally
 
 The `eval` module runs the same review pipeline as the app on a git diff and prints the result as JSON. Paths are relative to the repository root.
