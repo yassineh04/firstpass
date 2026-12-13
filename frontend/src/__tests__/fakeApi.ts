@@ -1,6 +1,13 @@
 import { vi } from 'vitest'
 
-import type { Installation, Repository, Usage } from '@/api/types'
+import type {
+  Finding,
+  Installation,
+  Repository,
+  RepositorySettings,
+  Review,
+  Usage,
+} from '@/api/types'
 
 import { jsonAnswer } from './signIn'
 
@@ -61,6 +68,97 @@ export function usage(overrides: Partial<Usage> = {}): Usage {
     reviews: 3,
     limit: 20,
     resetsAt: '2026-12-13T00:00:00Z',
+    ...overrides,
+  }
+}
+
+export function review(overrides: Partial<Review> = {}): Review {
+  return {
+    runId: 'run-1',
+    pullRequest: 12,
+    pullRequestUrl: 'https://github.com/octo-org/api/pull/12',
+    headSha: '0123456789abcdef0123456789abcdef01234567',
+    trigger: 'OPENED',
+    status: 'PUBLISHED',
+    receivedAt: '2026-12-12T09:59:58Z',
+    startedAt: '2026-12-12T10:00:00Z',
+    durationMs: 41_300,
+    providers: [
+      { provider: 'gemini', model: 'gemini-2.5-flash', calls: 2, tokensIn: 9000, tokensOut: 1200 },
+    ],
+    filesReviewed: 4,
+    filesSkipped: 1,
+    findingsPosted: 3,
+    findingsSummarized: 1,
+    ...overrides,
+  }
+}
+
+export function finding(overrides: Partial<Finding> = {}): Finding {
+  return {
+    index: 0,
+    path: 'src/app.ts',
+    line: 14,
+    startLine: null,
+    severity: 'MAJOR',
+    category: 'BUG',
+    title: 'The total ignores refunds',
+    body: 'Refunds are negative, so the sum is too high.',
+    suggestion: null,
+    confidence: 0.9,
+    inline: true,
+    url: 'https://github.com/octo-org/api/blob/0123456/src/app.ts#L14',
+    ...overrides,
+  }
+}
+
+/** What GET /repos/{id}/settings answers before any save, with some settings of each kind. */
+export function settingsView(overrides: Partial<RepositorySettings> = {}): RepositorySettings {
+  return {
+    repository: repository(),
+    settings: [
+      { key: 'enabled', value: true, source: 'DEFAULT', expected: null },
+      {
+        key: 'language',
+        value: 'en',
+        source: 'DEFAULT',
+        expected: { kind: 'one_of', values: ['en', 'fr'] },
+      },
+      {
+        key: 'max_comments',
+        value: 10,
+        source: 'DEFAULT',
+        expected: { kind: 'whole_number', min: 0, max: 50 },
+      },
+      {
+        key: 'focus',
+        value: ['bug', 'security'],
+        source: 'DEFAULT',
+        expected: { kind: 'list_of', values: ['bug', 'security', 'tests'] },
+      },
+      {
+        key: 'exclude',
+        value: [],
+        source: 'DEFAULT',
+        expected: { kind: 'patterns', maxLength: 200, maxItems: 50 },
+      },
+      {
+        key: 'suggestions',
+        value: true,
+        source: 'DEFAULT',
+        expected: { kind: 'true_or_false' },
+      },
+      {
+        key: 'instructions',
+        value: '',
+        source: 'DEFAULT',
+        expected: { kind: 'text', maxLength: 1000 },
+      },
+    ],
+    dashboard: {},
+    updatedBy: null,
+    updatedAt: null,
+    file: null,
     ...overrides,
   }
 }

@@ -115,8 +115,8 @@ jobs:
       - name: Unit tests with coverage
         run: npm run test:coverage
 
-      - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
+      - name: Install Chromium, Firefox and WebKit for Playwright
+        run: npx playwright install --with-deps chromium firefox webkit
 
       - name: End-to-end and accessibility tests
         run: npm run test:e2e

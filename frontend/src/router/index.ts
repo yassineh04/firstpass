@@ -44,6 +44,30 @@ export const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'pages.repos.title', requiresAuth: true },
   },
   {
+    // One page with a tab per child route, so each tab has its own address.
+    path: '/repos/:repoId(\\d+)',
+    component: () => import('@/pages/RepositoryPage.vue'),
+    meta: { titleKey: 'pages.repository.title', requiresAuth: true },
+    children: [
+      {
+        path: '',
+        name: 'repository-reviews',
+        component: () => import('@/pages/RepositoryReviewsTab.vue'),
+      },
+      {
+        path: 'settings',
+        name: 'repository-settings',
+        component: () => import('@/pages/RepositorySettingsTab.vue'),
+      },
+    ],
+  },
+  {
+    path: '/reviews/:runId([A-Za-z0-9_-]{1,100})',
+    name: 'review',
+    component: () => import('@/pages/ReviewDetailPage.vue'),
+    meta: { titleKey: 'pages.review.title', requiresAuth: true },
+  },
+  {
     path: '/settings',
     name: 'preferences',
     component: () => import('@/pages/PreferencesPage.vue'),

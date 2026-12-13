@@ -171,7 +171,12 @@ async function change(repository: Repository, enabled: boolean, consent: boolean
         :row-key="(repository: Repository) => repository.id"
       >
         <template #name="{ row }">
-          <span class="break-all">{{ row.fullName }}</span>
+          <RouterLink
+            :to="{ name: 'repository-reviews', params: { repoId: row.id } }"
+            class="break-all underline underline-offset-4"
+          >
+            {{ row.fullName }}
+          </RouterLink>
         </template>
         <template #visibility="{ row }">
           {{ t(row.private ? 'pages.repos.visibility.private' : 'pages.repos.visibility.public') }}

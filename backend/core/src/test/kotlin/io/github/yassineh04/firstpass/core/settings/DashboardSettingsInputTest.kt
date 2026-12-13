@@ -87,4 +87,32 @@ class DashboardSettingsInputTest {
         issues.size shouldBe 50
         issues.first() shouldBe ConfigIssue("unknown1" + "k".repeat(92), ConfigProblem.UNKNOWN_SETTING)
     }
+
+    @Test
+    fun `tells the form what each setting accepts, with the bounds of the dashboard`() {
+        DashboardSettingsInput.rule("language") shouldBe DashboardRule(Expectation.OneOf(listOf("en", "fr")))
+        DashboardSettingsInput.rule("max_comments") shouldBe DashboardRule(Expectation.WholeNumber(0..50))
+        DashboardSettingsInput.rule("suggestions") shouldBe DashboardRule(Expectation.TrueOrFalse)
+        DashboardSettingsInput.rule("focus") shouldBe
+            DashboardRule(Expectation.ListOf(Category.entries.map { it.wireName }))
+        DashboardSettingsInput.rule("instructions") shouldBe DashboardRule(Expectation.Text, maxLength = 1000)
+        DashboardSettingsInput.rule("exclude") shouldBe
+            DashboardRule(Expectation.Patterns, maxLength = 200, maxItems = 50)
+        DashboardSettingsInput.rule("include") shouldBe
+            DashboardRule(Expectation.Patterns, maxLength = 200, maxItems = 50)
+    }
+
+    @Test
+    fun `has no rule for what the dashboard does not set`() {
+        DashboardSettingsInput.rule("enabled") shouldBe null
+        DashboardSettingsInput.rule("version") shouldBe null
+        DashboardSettingsInput.rule("colour") shouldBe null
+    }
+
+    @Test
+    fun `has a rule for every other setting of the file`() {
+        val keys = EffectiveSettings.explain(dashboard = null, file = null).map { it.key }
+
+        keys.filter { DashboardSettingsInput.rule(it) == null } shouldBe listOf("enabled")
+    }
 }

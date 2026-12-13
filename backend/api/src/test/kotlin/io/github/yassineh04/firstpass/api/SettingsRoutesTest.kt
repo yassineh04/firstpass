@@ -108,6 +108,30 @@ class SettingsRoutesTest : ApiTest() {
     }
 
     @Test
+    fun `tells the form what the dashboard accepts for each setting, and which one it does not set`() {
+        val view = body(call(get("/api/v1/repos/9/settings")).contentAsString)
+
+        expected(view, "enabled").isNull shouldBe true
+        expected(view, "language").toString() shouldBe
+            """{"kind":"one_of","values":["en","fr"],"min":null,"max":null,"maxLength":null,"maxItems":null}"""
+        expected(view, "max_changed_lines").let {
+            it.path("kind").asString() shouldBe "whole_number"
+            it.path("min").asInt() shouldBe 1
+        }
+        expected(view, "focus").path("kind").asString() shouldBe "list_of"
+        expected(view, "suggestions").path("kind").asString() shouldBe "true_or_false"
+        expected(view, "instructions").let {
+            it.path("kind").asString() shouldBe "text"
+            it.path("maxLength").asInt() shouldBe 1000
+        }
+        expected(view, "include").let {
+            it.path("kind").asString() shouldBe "patterns"
+            it.path("maxLength").asInt() shouldBe 200
+            it.path("maxItems").asInt() shouldBe 50
+        }
+    }
+
+    @Test
     fun `lets an admin replace the settings by the keys and values of the file`() {
         val before = Instant.now().truncatedTo(ChronoUnit.MILLIS)
 
@@ -145,7 +169,8 @@ class SettingsRoutesTest : ApiTest() {
                 "colour" to "UNKNOWN_SETTING",
                 "language" to "INVALID_VALUE",
             )
-        errors[1].path("expected").toString() shouldBe """{"kind":"whole_number","values":null,"min":0,"max":50}"""
+        errors[1].path("expected").toString() shouldBe
+            """{"kind":"whole_number","values":null,"min":0,"max":50,"maxLength":null,"maxItems":null}"""
         errors[2].path("expected").isNull shouldBe true
         errors[3].path("expected").path("values").toString() shouldBe """["en","fr"]"""
         problem(save(7, """{"max_comments": 3.0}"""), 400, "invalid_settings")
@@ -173,6 +198,17 @@ class SettingsRoutesTest : ApiTest() {
         val entry = view.path("settings").values().single { it.path("key").asString() == key }
         return entry.path("value").toString() to entry.path("source").asString()
     }
+
+    /** What the dashboard accepts for one setting. */
+    private fun expected(
+        view: JsonNode,
+        key: String,
+    ): JsonNode =
+        view
+            .path("settings")
+            .values()
+            .single { it.path("key").asString() == key }
+            .path("expected")
 
     private fun call(request: MockHttpServletRequestBuilder): MockHttpServletResponse =
         mvc.perform(request.header(HttpHeaders.AUTHORIZATION, "Bearer $token")).andReturn().response

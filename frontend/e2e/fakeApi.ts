@@ -41,11 +41,16 @@ function withPreflight(
 export async function fakeSignIn(page: Page, dashboard: string, login = 'octocat') {
   const origin = new URL(dashboard).origin
 
-  // The browser leaves for the API, which would go to GitHub and come back with a code.
+  // The browser leaves for the API, which would go to GitHub and come back with a code. WebKit
+  // refuses a faked redirect status, so a page that replaces itself plays the redirects.
   await page.route(`${API}/auth/login**`, (route) => {
     const returnTo = new URL(route.request().url()).searchParams.get('returnTo') ?? '/repos'
     const back = `${origin}/#/auth?code=e2e-code&returnTo=${encodeURIComponent(returnTo)}`
-    return route.fulfill({ status: 302, headers: { Location: back } })
+    return route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: `<!doctype html><script>location.replace(${JSON.stringify(back)})</script>`,
+    })
   })
 
   await page.route(
@@ -156,5 +161,152 @@ export async function fakeDashboard(
     }),
   )
 
-  return { changes }
+  const reviewOf = (runId: string, pullRequest: number, minutesAgo: number) => ({
+    runId,
+    pullRequest,
+    pullRequestUrl: `https://github.com/octo-org/api/pull/${pullRequest}`,
+    headSha: '0123456789abcdef0123456789abcdef01234567',
+    trigger: 'SYNCHRONIZE',
+    status: 'PUBLISHED',
+    receivedAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+    startedAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+    durationMs: 38_000,
+    providers: [
+      { provider: 'gemini', model: 'gemini-2.5-flash', calls: 1, tokensIn: 5000, tokensOut: 800 },
+    ],
+    filesReviewed: 3,
+    filesSkipped: 0,
+    findingsPosted: 2,
+    findingsSummarized: 1,
+  })
+  const api = repositories.api
+  await page.route(
+    `${API}/repos/201/reviews**`,
+    withPreflight(dashboard, (route) => {
+      const cursor = new URL(route.request().url()).searchParams.get('cursor')
+      return cursor === 'page-2'
+        ? {
+            status: 200,
+            json: { repository: api, reviews: [reviewOf('run-2', 11, 90)], next: null },
+          }
+        : {
+            status: 200,
+            json: { repository: api, reviews: [reviewOf('run-1', 12, 5)], next: 'page-2' },
+          }
+    }),
+  )
+  await page.route(
+    `${API}/reviews/*`,
+    withPreflight(dashboard, () => ({
+      status: 200,
+      json: {
+        repository: api,
+        review: reviewOf('run-1', 12, 5),
+        findings: [
+          {
+            index: 0,
+            path: 'src/orders.ts',
+            line: 42,
+            startLine: 40,
+            severity: 'CRITICAL',
+            category: 'SECURITY',
+            title: 'The query is built from user input',
+            body: 'The order id goes straight into the SQL text.\nUse a bound parameter.',
+            suggestion: 'db.query("SELECT * FROM orders WHERE id = ?", [orderId])',
+            confidence: 0.92,
+            inline: true,
+            url: 'https://github.com/octo-org/api/blob/0123456/src/orders.ts#L40-L42',
+          },
+          {
+            index: 1,
+            path: 'src/total.ts',
+            line: 7,
+            startLine: null,
+            severity: 'MINOR',
+            category: 'READABILITY',
+            title: 'The name hides what the value holds',
+            body: 'A name such as totalInCents says the unit.',
+            suggestion: null,
+            confidence: 0.7,
+            inline: false,
+            url: 'https://github.com/octo-org/api/blob/0123456/src/total.ts#L7',
+          },
+        ],
+      },
+    })),
+  )
+
+  const saves: unknown[] = []
+  let dashboardSettings: Record<string, unknown> = {}
+  const settingsView = () => ({
+    repository: api,
+    settings: [
+      { key: 'enabled', value: true, source: 'DEFAULT', expected: null },
+      {
+        key: 'language',
+        value: dashboardSettings.language ?? 'en',
+        source: dashboardSettings.language ? 'DASHBOARD' : 'DEFAULT',
+        expected: { kind: 'one_of', values: ['en', 'fr'] },
+      },
+      {
+        key: 'max_comments',
+        value: dashboardSettings.max_comments ?? 10,
+        source: dashboardSettings.max_comments ? 'DASHBOARD' : 'DEFAULT',
+        expected: { kind: 'whole_number', min: 0, max: 50 },
+      },
+      {
+        key: 'focus',
+        value: ['bug', 'security'],
+        source: 'FILE',
+        expected: { kind: 'list_of', values: ['bug', 'security', 'tests'] },
+      },
+      {
+        key: 'instructions',
+        value: '',
+        source: 'DEFAULT',
+        expected: { kind: 'text', maxLength: 1000 },
+      },
+    ],
+    dashboard: dashboardSettings,
+    updatedBy: Object.keys(dashboardSettings).length > 0 ? 'octocat' : null,
+    updatedAt: Object.keys(dashboardSettings).length > 0 ? new Date().toISOString() : null,
+    file: {
+      ref: 'main',
+      readAt: new Date(Date.now() - 5 * 60_000).toISOString(),
+      found: true,
+      settings: { focus: ['bug', 'security'] },
+      issues: [],
+    },
+  })
+  await page.route(
+    `${API}/repos/201/settings`,
+    withPreflight(dashboard, (route) => {
+      if (route.request().method() !== 'PUT') {
+        return { status: 200, json: settingsView() }
+      }
+      const body = route.request().postDataJSON() as Record<string, unknown>
+      saves.push(body)
+      const maxComments = body.max_comments
+      if (typeof maxComments === 'number' && maxComments > 50) {
+        return {
+          status: 400,
+          json: {
+            status: 400,
+            code: 'invalid_settings',
+            errors: [
+              {
+                setting: 'max_comments',
+                problem: 'INVALID_VALUE',
+                expected: { kind: 'whole_number', min: 0, max: 50 },
+              },
+            ],
+          },
+        }
+      }
+      dashboardSettings = body
+      return { status: 200, json: settingsView() }
+    }),
+  )
+
+  return { changes, saves }
 }

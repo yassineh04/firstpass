@@ -8,6 +8,9 @@ import io.github.yassineh04.firstpass.core.dashboard.SettingsChange
 import io.github.yassineh04.firstpass.core.dashboard.SettingsService
 import io.github.yassineh04.firstpass.core.settings.ConfigIssue
 import io.github.yassineh04.firstpass.core.settings.ConfigProblem
+import io.github.yassineh04.firstpass.core.settings.DashboardRule
+import io.github.yassineh04.firstpass.core.settings.DashboardSettingsInput
+import io.github.yassineh04.firstpass.core.settings.EffectiveSetting
 import io.github.yassineh04.firstpass.core.settings.EffectiveSettings
 import io.github.yassineh04.firstpass.core.settings.Expectation
 import io.github.yassineh04.firstpass.core.settings.SettingSource
@@ -23,12 +26,27 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 
-/** One setting under its key in `.firstpass.yml`, its value as the file writes it, and where it comes from. */
+/**
+ * One setting under its key in `.firstpass.yml`, its value as the file writes it, where it comes
+ * from, and what the dashboard accepts for it: null when the dashboard does not set it (`enabled`,
+ * which the switch of the repository sets).
+ */
 data class SettingView(
     val key: String,
     val value: Any,
     val source: SettingSource,
-)
+    val expected: ExpectedView?,
+) {
+    companion object {
+        fun of(setting: EffectiveSetting) =
+            SettingView(
+                setting.key,
+                setting.value,
+                setting.source,
+                DashboardSettingsInput.rule(setting.key)?.let(ExpectedView::of),
+            )
+    }
+}
 
 /** One problem of the file: the setting, when there is one, and what is wrong; never the value. */
 data class FileIssueView(
@@ -72,7 +90,7 @@ data class RepositorySettingsView(
         fun of(settings: RepositorySettings) =
             RepositorySettingsView(
                 repository = RepositoryView.of(settings.repository),
-                settings = settings.effective.map { SettingView(it.key, it.value, it.source) },
+                settings = settings.effective.map(SettingView::of),
                 dashboard = written(settings.dashboard?.overrides),
                 updatedBy = settings.dashboard?.updatedBy,
                 updatedAt = settings.dashboard?.updatedAt,
@@ -85,14 +103,22 @@ data class RepositorySettingsView(
 private fun written(overrides: SettingsOverrides?): Map<String, Any> =
     overrides?.let(EffectiveSettings::written).orEmpty()
 
-/** What a setting accepts: [kind], with its [values] or its [min] and [max] when it has some. */
+/**
+ * What a setting accepts: [kind], with its [values] or its [min] and [max] when it has some, and the
+ * bounds of the dashboard: [maxLength] for a text or each pattern, [maxItems] for the patterns.
+ */
 data class ExpectedView(
     val kind: String,
     val values: List<String>? = null,
     val min: Int? = null,
     val max: Int? = null,
+    val maxLength: Int? = null,
+    val maxItems: Int? = null,
 ) {
     companion object {
+        fun of(rule: DashboardRule): ExpectedView =
+            of(rule.expected).copy(maxLength = rule.maxLength, maxItems = rule.maxItems)
+
         fun of(expected: Expectation): ExpectedView =
             when (expected) {
                 is Expectation.OneOf -> ExpectedView("one_of", values = expected.values)

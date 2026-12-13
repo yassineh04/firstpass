@@ -8,7 +8,9 @@
   "common": {
     "retry": "Try again",
     "dismiss": "Dismiss",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "yes": "Yes",
+    "no": "No"
   },
   "language": {
     "label": "Language",
@@ -41,7 +43,9 @@
     "not_found": "This item does not exist, or you cannot see it.",
     "internal_error": "Something went wrong at FirstPass. Try again in a moment.",
     "network_error": "FirstPass could not be reached. Check your connection, then try again.",
-    "unknown_error": "Something went wrong. Try again in a moment."
+    "unknown_error": "Something went wrong. Try again in a moment.",
+    "invalid_settings": "Some settings are not valid; nothing was saved.",
+    "invalid_cursor": "This page of reviews is no longer available. Load the reviews again."
   },
   "pages": {
     "home": {
@@ -161,6 +165,109 @@
         "accept": "Accept and turn on"
       }
     },
+    "repository": {
+      "title": "Repository",
+      "back": "Back to my repositories",
+      "summary": "{visibility} · Reviews {reviews} · Your access: {access}",
+      "reviewsOn": "on",
+      "reviewsOff": "off",
+      "tabs": {
+        "label": "Repository sections",
+        "reviews": "Reviews",
+        "settings": "Settings"
+      },
+      "reviews": {
+        "loading": "Loading the reviews…",
+        "empty": {
+          "title": "No review yet",
+          "body": "FirstPass reviews a pull request when it is opened, reopened, marked ready for review or receives new commits, while reviews are on. Reviews are kept for 180 days."
+        },
+        "intro": "The reviews of the last 180 days, newest first.",
+        "caption": "Reviews of this repository",
+        "columns": {
+          "review": "Review",
+          "started": "Started",
+          "status": "Outcome",
+          "findings": "Findings",
+          "github": "On GitHub"
+        },
+        "pullRequest": "Pull request #{number}",
+        "findingsCount": "{posted} as comments, {summarized} in the summary",
+        "onGitHub": "#{number} on GitHub",
+        "more": "Load more reviews",
+        "loadingMore": "Loading…",
+        "end": "End of the list: 1 review. | End of the list: {count} reviews."
+      },
+      "settings": {
+        "loading": "Loading the settings…",
+        "inUse": "Settings in use",
+        "order": "The .firstpass.yml file of the repository wins over the dashboard, which wins over the default.",
+        "columns": {
+          "setting": "Setting",
+          "value": "Value",
+          "source": "Comes from"
+        },
+        "none": "None",
+        "file": {
+          "title": "The .firstpass.yml file",
+          "notRead": "No review yet, so the .firstpass.yml file has not been read.",
+          "read": "Read on {ref} at the last review, {date}.",
+          "missing": "No .firstpass.yml file on {ref} at the last review, {date}.",
+          "issues": "Problems found in the file:"
+        },
+        "change": "Change the settings",
+        "adminOnly": "Only an admin of this repository can change its settings.",
+        "formIntro": "Leave a field empty to use the file or the default. Values are those of the .firstpass.yml file.",
+        "lastSaved": "Last saved by {login} on {date}.",
+        "saved": "Settings saved.",
+        "notSet": "Not set here",
+        "fileWins": "The .firstpass.yml file sets this setting, so this field is not used.",
+        "range": "From {min} to {max}.",
+        "patternsHint": "One pattern per line, at most {maxItems} patterns of {maxLength} characters.",
+        "characters": "{used} of {max} characters.",
+        "save": "Save the settings",
+        "saving": "Saving…",
+        "errors": {
+          "summary": "Nothing was saved. Fix these settings:",
+          "item": "{setting}: {message}",
+          "unknown": "The dashboard cannot save this setting.",
+          "tooManyPatterns": "Enter at most {maxItems} patterns of {maxLength} characters.",
+          "tooLong": "Enter at most {max} characters.",
+          "oneOf": "Choose one of: {values}.",
+          "listOf": "Choose one or more of: {values}.",
+          "wholeNumber": "Enter a whole number from {min} to {max}.",
+          "yesNo": "Choose yes or no.",
+          "patterns": "Enter valid patterns, one per line, such as docs/**.",
+          "invalid": "This value is not accepted."
+        }
+      }
+    },
+    "review": {
+      "title": "Review",
+      "back": "Back to the reviews of {name}",
+      "heading": "Review of pull request #{number}",
+      "loading": "Loading the review…",
+      "repository": "Repository",
+      "pullRequest": "Pull request",
+      "commit": "Commit",
+      "trigger": "Trigger",
+      "status": "Outcome",
+      "started": "Started",
+      "duration": "(took {seconds} s)",
+      "files": "Files",
+      "filesCount": "{reviewed} reviewed, {skipped} skipped",
+      "models": "Models",
+      "modelUsage": "{model}: {calls} calls, {tokens} tokens",
+      "noModel": "No model was called.",
+      "findings": "Findings",
+      "noFindings": "No findings in this review.",
+      "lines": "Lines {start} to {end}",
+      "line": "Line {line}",
+      "suggestion": "Proposed fix",
+      "inline": "Posted as a comment on the line",
+      "inSummary": "In the review summary",
+      "viewCode": "{path}, line {line}, on GitHub"
+    },
     "preferences": {
       "title": "Preferences",
       "intro": "These choices apply right away and are saved in this browser only.",
@@ -175,6 +282,105 @@
       "title": "Page not found",
       "body": "This page does not exist or has moved.",
       "backHome": "Back to the home page"
+    }
+  },
+  "severity": {
+    "CRITICAL": "Critical",
+    "MAJOR": "Major",
+    "MINOR": "Minor",
+    "NIT": "Nit"
+  },
+  "category": {
+    "BUG": "Bug",
+    "SECURITY": "Security",
+    "PERFORMANCE": "Performance",
+    "RELIABILITY": "Reliability",
+    "TESTS": "Tests",
+    "READABILITY": "Readability",
+    "MAINTAINABILITY": "Maintainability"
+  },
+  "reviewStatus": {
+    "PUBLISHED": "Published",
+    "NOTHING_NEW": "Nothing to post",
+    "PUBLISH_REJECTED": "Refused by GitHub; summary in the check run",
+    "UNAVAILABLE": "AI providers unavailable",
+    "QUOTA_REACHED": "Daily limit reached",
+    "OUTDATED": "Outdated by a newer commit"
+  },
+  "reviewTrigger": {
+    "OPENED": "Pull request opened",
+    "REOPENED": "Pull request reopened",
+    "READY_FOR_REVIEW": "Ready for review",
+    "SYNCHRONIZE": "New commits"
+  },
+  "settingSource": {
+    "DEFAULT": "Default",
+    "DASHBOARD": "Dashboard",
+    "FILE": ".firstpass.yml file"
+  },
+  "configProblem": {
+    "INVALID_FILE": "Not valid settings: the whole file is ignored.",
+    "UNSUPPORTED_VERSION": "Unsupported version: the whole file is ignored.",
+    "UNKNOWN_SETTING": "Unknown setting: ignored.",
+    "INVALID_VALUE": "Value not accepted: ignored.",
+    "TOO_LONG": "Too long: cut to what FirstPass keeps."
+  },
+  "settings": {
+    "enabled": {
+      "label": "Reviews on",
+      "hint": "Set by the switch on My repositories."
+    },
+    "language": {
+      "label": "Review language",
+      "hint": "The language of the comments."
+    },
+    "severity_threshold": {
+      "label": "Lowest severity posted",
+      "hint": "Findings below this severity are left out."
+    },
+    "max_comments": {
+      "label": "Most comments on lines",
+      "hint": "Further findings go to the review summary; 0 puts them all there."
+    },
+    "comment_on": {
+      "label": "Lines that can get a comment",
+      "hint": "added_lines: added lines only; diff_context: also the unchanged lines shown around them."
+    },
+    "focus": {
+      "label": "Focus",
+      "hint": "The kinds of problems the review looks for."
+    },
+    "include": {
+      "label": "Files to review",
+      "hint": "When set, only matching files are reviewed."
+    },
+    "exclude": {
+      "label": "Files to leave out",
+      "hint": "Matching files are never reviewed."
+    },
+    "max_changed_lines": {
+      "label": "Most changed lines",
+      "hint": "A larger pull request is not reviewed, and one comment says why."
+    },
+    "suggestions": {
+      "label": "Suggested fixes",
+      "hint": "Whether comments may suggest a change to commit."
+    },
+    "skip_drafts": {
+      "label": "Skip draft pull requests",
+      "hint": "A draft is reviewed once it is marked ready for review."
+    },
+    "skip_bot_authors": {
+      "label": "Skip pull requests from bots",
+      "hint": "Such as those opened by Dependabot."
+    },
+    "provider": {
+      "label": "Preferred AI provider",
+      "hint": "Tried first; auto keeps Gemini first, then Groq."
+    },
+    "instructions": {
+      "label": "Review instructions",
+      "hint": "Extra guidance for the AI, such as the conventions of the project."
     }
   },
   "footer": {
