@@ -117,7 +117,7 @@ class AuthController(
 
     private fun dashboard(vararg parameters: Pair<String, String>): String {
         val query = parameters.joinToString("&") { (name, value) -> "$name=${encode(value)}" }
-        return "${properties.dashboardOrigin.trimEnd('/')}/#/auth?$query"
+        return "${properties.dashboardUrl.trimEnd('/')}/#/auth?$query"
     }
 
     private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8)

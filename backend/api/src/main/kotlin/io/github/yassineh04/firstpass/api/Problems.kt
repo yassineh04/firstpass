@@ -1,6 +1,7 @@
 package io.github.yassineh04.firstpass.api
 
 import io.github.yassineh04.firstpass.github.GitHubApiException
+import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.slf4j.LoggerFactory
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Component
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.WebRequest
+import org.springframework.web.filter.OncePerRequestFilter
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
 import tools.jackson.databind.json.JsonMapper
 
@@ -121,7 +123,7 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
 /**
  * The answers of Spring Security, before any controller runs, in the same format: 401 when the
  * token is missing, invalid, expired or revoked, with the `WWW-Authenticate: Bearer` header of
- * RFC 6750, and 403 when the user may not do what they asked.
+ * RFC 6750, 403 when the user may not do what they asked, and 500 when a filter fails.
  */
 @Component
 class ProblemResponses(
@@ -147,6 +149,14 @@ class ProblemResponses(
         write(request, response, HttpStatus.FORBIDDEN, ProblemCodes.FORBIDDEN, "This action is not allowed.")
     }
 
+    /** An unexpected failure before the controllers, such as DynamoDB or SSM not answering. */
+    fun failure(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+    ) {
+        write(request, response, HttpStatus.INTERNAL_SERVER_ERROR, ProblemCodes.INTERNAL_ERROR, "Something went wrong.")
+    }
+
     private fun write(
         request: HttpServletRequest,
         response: HttpServletResponse,
@@ -166,5 +176,34 @@ class ProblemResponses(
         response.status = status.value()
         response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
         json.writeValue(response.outputStream, problem)
+    }
+}
+
+/**
+ * Turns an unexpected failure of the security filters into a 500 Problem Details, with the CORS
+ * headers already set, so that the dashboard can read it. Without it, the failure would leave
+ * Spring: Tomcat shows its error page on this machine, and in Lambda the adapter answers a bare
+ * 502. Its detail is logged, never sent to the client.
+ */
+class FailureProblemFilter(
+    private val problems: ProblemResponses,
+) : OncePerRequestFilter() {
+    private val log = LoggerFactory.getLogger(FailureProblemFilter::class.java)
+
+    // Any failure, whatever its type: this is the last place where it can become a Problem Details.
+    @Suppress("TooGenericExceptionCaught")
+    override fun doFilterInternal(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        chain: FilterChain,
+    ) {
+        try {
+            chain.doFilter(request, response)
+        } catch (error: RuntimeException) {
+            if (response.isCommitted) throw error
+            log.error("Unexpected error before the controllers", error)
+            response.resetBuffer()
+            problems.failure(request, response)
+        }
     }
 }

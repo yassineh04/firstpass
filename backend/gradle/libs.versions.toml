@@ -15,6 +15,7 @@ wiremock = "3.13.2"
 aws-sdk = "2.59.11"
 testcontainers = "2.0.5"
 aws-lambda-java-core = "1.4.1"
+aws-serverless-java-container = "3.0.5"
 spring-boot = "4.2.0"
 springdoc = "3.2.1"
 
@@ -34,6 +35,8 @@ aws-ssm = { module = "software.amazon.awssdk:ssm" }
 
 # The handler interface of the Lambda Java runtime (Apache-2.0).
 aws-lambda-java-core = { module = "com.amazonaws:aws-lambda-java-core", version.ref = "aws-lambda-java-core" }
+# Runs the Spring Boot API inside Lambda: turns a Function URL event into a servlet request (Apache-2.0).
+aws-serverless-java-container-springboot4 = { module = "com.amazonaws.serverless:aws-serverless-java-container-springboot4", version.ref = "aws-serverless-java-container" }
 
 # Dashboard API (api module only), versions aligned by Spring Boot's BOM
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }

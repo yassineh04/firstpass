@@ -29,11 +29,12 @@ class UserAuthCredentials(
 /**
  * The sign-in calls of design 9, made for the user: GitHub's authorization page, the code
  * exchange, then the REST API with the user's token (checked in GitHub's docs on 2026-12-11).
- * The token exchange is never retried: a code can be traded only once.
+ * The token exchange is never retried: a code can be traded only once. [credentials] are read
+ * when a call needs them: in Lambda, they come from SSM Parameter Store on first use.
  */
 class GitHubUserClient(
     private val http: GitHubHttp,
-    private val credentials: UserAuthCredentials,
+    private val credentials: () -> UserAuthCredentials,
     private val webBaseUrl: URI = URI.create("https://github.com"),
     private val client: HttpClient = HttpClient.newHttpClient(),
 ) : GitHubUserPort {
@@ -44,7 +45,7 @@ class GitHubUserClient(
     ): String =
         web("/login/oauth/authorize") +
             query(
-                "client_id" to credentials.clientId,
+                "client_id" to credentials().clientId,
                 "redirect_uri" to redirectUri,
                 "state" to state,
                 "code_challenge" to codeChallenge,
@@ -57,11 +58,12 @@ class GitHubUserClient(
         codeVerifier: String,
         redirectUri: String,
     ): UserToken {
+        val oauth = credentials()
         val uri =
             web("/login/oauth/access_token") +
                 query(
-                    "client_id" to credentials.clientId,
-                    "client_secret" to credentials.clientSecret,
+                    "client_id" to oauth.clientId,
+                    "client_secret" to oauth.clientSecret,
                     "code" to code,
                     "redirect_uri" to redirectUri,
                     "code_verifier" to codeVerifier,

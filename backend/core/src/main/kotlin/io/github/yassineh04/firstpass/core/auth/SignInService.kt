@@ -52,12 +52,15 @@ object ReturnPath {
  * The sign-in with GitHub (design 9, ADR 0005 and 0006): a state and a PKCE secret per attempt,
  * the user's token used once to read who they are and what they can reach, then thrown away; a
  * session of 1 hour; a one-time exchange code of 60 seconds for the dashboard.
+ *
+ * [redirectUri] is read each time a sign-in needs it, not when the service is built: in Lambda,
+ * it comes from SSM Parameter Store on first use, after SnapStart's initialization.
  */
 class SignInService(
     private val github: GitHubUserPort,
     private val store: SignInStore,
     private val clock: Clock,
-    private val redirectUri: String,
+    private val redirectUri: () -> String,
     private val secrets: SecretSource = SecretSource.SECURE,
 ) {
     /** Returns the GitHub page to send the browser to. */
@@ -70,7 +73,7 @@ class SignInService(
                 clock.instant().plus(STATE_LIFETIME),
             )
         store.savePendingSignIn(pending)
-        return github.authorizeUrl(pending.state, Pkce.challenge(pending.codeVerifier), redirectUri)
+        return github.authorizeUrl(pending.state, Pkce.challenge(pending.codeVerifier), redirectUri())
     }
 
     /**
@@ -108,7 +111,7 @@ class SignInService(
         code: String,
         codeVerifier: String,
     ): String {
-        val token = github.exchangeCode(code, codeVerifier, redirectUri)
+        val token = github.exchangeCode(code, codeVerifier, redirectUri())
         val installations = github.accessibleInstallations(token)
         val permissions = installations.flatMap { it.repositories }.associate { it.repository.id to it.permission }
         val now = clock.instant()
