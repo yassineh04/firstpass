@@ -9,6 +9,7 @@ const KNOWN_CODES = [
   'invalid_exchange_code',
   'unauthenticated',
   'forbidden',
+  'consent_required',
   'not_found',
   'internal_error',
   // Set by the dashboard itself.

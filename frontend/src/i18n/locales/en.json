@@ -5,6 +5,11 @@
   "a11y": {
     "skipToContent": "Skip to main content"
   },
+  "common": {
+    "retry": "Try again",
+    "dismiss": "Dismiss",
+    "cancel": "Cancel"
+  },
   "language": {
     "label": "Language",
     "names": {
@@ -15,7 +20,8 @@
   "nav": {
     "label": "Main",
     "howItWorks": "How it works",
-    "repos": "My repositories"
+    "repos": "My repositories",
+    "preferences": "Preferences"
   },
   "auth": {
     "signIn": "Sign in with GitHub",
@@ -31,6 +37,7 @@
     "invalid_exchange_code": "This sign-in link has expired or was already used.",
     "unauthenticated": "Your session has ended.",
     "forbidden": "You do not have permission to do this.",
+    "consent_required": "A private repository can only be turned on once one of its admins accepts how its code is used.",
     "not_found": "This item does not exist, or you cannot see it.",
     "internal_error": "Something went wrong at FirstPass. Try again in a moment.",
     "network_error": "FirstPass could not be reached. Check your connection, then try again.",
@@ -105,7 +112,64 @@
     },
     "repos": {
       "title": "My repositories",
-      "upcoming": "Your installations and repositories will appear here."
+      "intro": "Turn FirstPass on or off for each repository. Only an admin of a repository can change it.",
+      "loading": "Loading your repositories…",
+      "empty": {
+        "title": "No installation yet",
+        "body": "FirstPass is not installed on any account you can see, or GitHub has not told FirstPass about it yet."
+      },
+      "suspended": "This installation is suspended on GitHub: FirstPass does not review its pull requests.",
+      "usage": "Reviews today: {reviews} of {limit}.",
+      "resets": "The count starts again on {when}.",
+      "limitReached": "Daily limit reached: new pull requests are not reviewed until then.",
+      "noRepositories": {
+        "title": "No repository here",
+        "body": "You cannot see any repository of this installation."
+      },
+      "tableCaption": "Repositories of {account}",
+      "columns": {
+        "name": "Repository",
+        "visibility": "Visibility",
+        "permission": "Your access",
+        "reviews": "Reviews"
+      },
+      "visibility": {
+        "private": "Private",
+        "public": "Public"
+      },
+      "permissions": {
+        "ADMIN": "Admin",
+        "WRITE": "Write",
+        "READ": "Read"
+      },
+      "switchLabel": "Reviews for {name}",
+      "on": "On",
+      "off": "Off",
+      "adminOnly": "Only an admin of this repository can turn reviews on or off.",
+      "consentGiven": "Use accepted by {login} on {date}.",
+      "turnedOn": "Reviews are on for {name}.",
+      "turnedOff": "Reviews are off for {name}.",
+      "changeFailed": "{name} was not changed. {reason}",
+      "consent": {
+        "title": "Turn on reviews for {name}?",
+        "intro": "{name} is private. When FirstPass reviews one of its pull requests:",
+        "sent": "the changed lines of each reviewed file, and the title and description of the pull request, are sent to the AI provider;",
+        "gemini": "on Gemini's free tier, Google may use them to improve its products, and human reviewers may read them;",
+        "groq": "Groq, used when Gemini is not available, does not keep them by default, but may log them for up to 30 days.",
+        "record": "Only accept if you are allowed to share this code this way. Your GitHub login and the time are recorded with your consent.",
+        "learnMore": "What FirstPass sends to the AI, and what it keeps",
+        "accept": "Accept and turn on"
+      }
+    },
+    "preferences": {
+      "title": "Preferences",
+      "intro": "These choices apply right away and are saved in this browser only.",
+      "theme": {
+        "legend": "Theme",
+        "system": "Same as my device",
+        "light": "Light",
+        "dark": "Dark"
+      }
     },
     "notFound": {
       "title": "Page not found",

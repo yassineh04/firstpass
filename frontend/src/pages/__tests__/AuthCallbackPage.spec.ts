@@ -19,7 +19,7 @@ describe('AuthCallbackPage', () => {
   })
 
   async function open(path: string, answer: () => Response | Promise<Response>) {
-    const fetch = vi.fn(async () => answer())
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => answer())
     vi.stubGlobal('fetch', fetch)
     const mounted = await mountApp(path)
     wrapper = mounted.wrapper
@@ -32,7 +32,9 @@ describe('AuthCallbackPage', () => {
 
     // The repositories page is loaded on demand: wait for the navigation to end.
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/repos'))
-    expect(fetch).toHaveBeenCalledOnce()
+    // The code is traded once; the repositories page then loads its own data.
+    const exchanges = fetch.mock.calls.filter(([url]) => String(url).endsWith('/auth/exchange'))
+    expect(exchanges).toHaveLength(1)
     expect(useAuthStore().user?.login).toBe('octocat')
     await vi.waitFor(() => expect(wrapper?.find('h1').text()).toBe('My repositories'))
   })
