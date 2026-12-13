@@ -55,7 +55,9 @@ class Worker(
  */
 object WorkerFactory {
     const val DEFAULT_PROVIDER = "gemini"
-    const val DEFAULT_TRANSPARENCY_URL = "https://github.com/yassineh04/firstpass#readme"
+
+    /** The public page that .github/workflows/pages.yml publishes (ADR 0019). */
+    const val DEFAULT_TRANSPARENCY_URL = "https://yassineh04.github.io/firstpass/#/how-it-works"
     private const val GITHUB_API = "https://api.github.com"
 
     /** [providers] replaces the providers of the settings, for tests only. */

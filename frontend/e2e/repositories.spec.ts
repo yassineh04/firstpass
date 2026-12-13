@@ -1,6 +1,7 @@
-import { expect, type Page, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 import { fakeDashboard, fakeSignIn } from './fakeApi'
+import { expect, test } from './fixtures'
 
 async function openRepositories(page: Page) {
   await page.goto('/#/repos')

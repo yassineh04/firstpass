@@ -1,6 +1,5 @@
-import { expect, test } from '@playwright/test'
-
 import { fakeDashboard, fakeSignIn } from './fakeApi'
+import { expect, test } from './fixtures'
 
 test.describe('a repository', () => {
   test.beforeEach(async ({ page, baseURL }) => {

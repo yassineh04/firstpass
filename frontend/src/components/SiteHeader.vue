@@ -4,6 +4,7 @@ import { RouterLink, useRouter } from 'vue-router'
 
 import AppButton from '@/components/AppButton.vue'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
+import { config } from '@/config'
 import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()
@@ -46,7 +47,8 @@ async function signOut() {
           <span class="text-sm">{{ t('auth.signedInAs', { login: auth.user.login }) }}</span>
           <AppButton variant="secondary" @click="signOut">{{ t('auth.signOut') }}</AppButton>
         </template>
-        <AppButton v-else variant="secondary" @click="auth.startSignIn()">
+        <!-- The public site has no API to sign in with (ADR 0019). -->
+        <AppButton v-else-if="!config.publicOnly" variant="secondary" @click="auth.startSignIn()">
           {{ t('auth.signIn') }}
         </AppButton>
       </div>

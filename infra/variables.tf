@@ -45,5 +45,6 @@ variable "llm_provider" {
 variable "transparency_url" {
   description = "Page linked from every review, explaining what is sent to the AI providers and what is kept."
   type        = string
-  default     = "https://github.com/yassineh04/firstpass#readme"
+  # The public page published by .github/workflows/pages.yml (ADR 0019).
+  default = "https://yassineh04.github.io/firstpass/#/how-it-works"
 }

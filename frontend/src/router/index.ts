@@ -5,9 +5,10 @@ import {
   type RouterHistory,
 } from 'vue-router'
 
+import { config } from '@/config'
 import HomePage from '@/pages/HomePage.vue'
 
-import { requireSignIn } from './guards'
+import { publicPagesOnly, requireSignIn } from './guards'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -15,6 +16,8 @@ declare module 'vue-router' {
     titleKey?: string
     /** The page needs a session: a signed-out visitor is sent to sign in first. */
     requiresAuth?: boolean
+    /** The page calls the API without a session, as the end of the sign-in does. */
+    needsApi?: boolean
   }
 }
 
@@ -35,7 +38,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/auth',
     name: 'auth',
     component: () => import('@/pages/AuthCallbackPage.vue'),
-    meta: { titleKey: 'pages.auth.title' },
+    meta: { titleKey: 'pages.auth.title', needsApi: true },
   },
   {
     path: '/repos',
@@ -87,6 +90,6 @@ export function createAppRouter(
   history: RouterHistory = createWebHashHistory(import.meta.env.BASE_URL),
 ) {
   const router = createRouter({ history, routes })
-  router.beforeEach(requireSignIn)
+  router.beforeEach(config.publicOnly ? publicPagesOnly : requireSignIn)
   return router
 }

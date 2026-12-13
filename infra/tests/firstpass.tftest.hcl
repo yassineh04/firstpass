@@ -128,6 +128,15 @@ run "functions_use_snapstart_through_their_live_alias" {
   }
 }
 
+run "reviews_link_to_the_published_transparency_page" {
+  command = plan
+
+  assert {
+    condition     = aws_lambda_function.worker.environment[0].variables["FIRSTPASS_TRANSPARENCY_URL"] == "https://yassineh04.github.io/firstpass/#/how-it-works"
+    error_message = "By default, each review must link to the How it works page that GitHub Pages publishes."
+  }
+}
+
 run "the_queue_feeds_at_most_two_workers_and_keeps_failed_jobs_aside" {
   command = apply
 
