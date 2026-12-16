@@ -1,7 +1,8 @@
 name: Pages
 
-# Publishes the public pages of the dashboard on GitHub Pages (ADR 0019). The dashboard itself
-# needs the API, which runs on the maintainer's machine only (ADR 0016).
+# Publishes the dashboard on GitHub Pages. Without the repository variable FIRSTPASS_API_URL, only
+# its public pages (ADR 0019); with the URL of a deployed API, the whole dashboard (ADR 0020).
+# Changing the variable needs a run by hand: Actions, Pages, Run workflow.
 on:
   push:
     branches: [main]
@@ -43,11 +44,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # The pull request already passed ci.yml, which tests this same build.
-      - name: Build the public site
+      # The pull request already passed ci.yml, which tests both builds. An unset variable is an
+      # empty string, so the public pages stay the default.
+      - name: Build the site
         run: npm run build
         env:
-          VITE_PUBLIC_ONLY: "true"
+          VITE_PUBLIC_ONLY: ${{ vars.FIRSTPASS_API_URL == '' }}
+          VITE_API_BASE_URL: ${{ vars.FIRSTPASS_API_URL }}
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
