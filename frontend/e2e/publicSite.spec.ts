@@ -1,9 +1,9 @@
 import AxeBuilder from '@axe-core/playwright'
 
 import { expect, test } from './fixtures'
+import { horizontalOverflow, LAPTOP, PHONE, TABLET, WCAG_21_AA } from './screens'
 
 // Runs on the public build only (PUBLIC_SITE=1 in playwright.config.ts, ADR 0019).
-const WCAG_21_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 
 test('the home page says where the dashboard runs, and offers no sign-in', async ({ page }) => {
   await page.goto('/')
@@ -37,18 +37,48 @@ const pages = [
   { name: 'not found', path: '/#/does-not-exist', heading: 'Page not found' },
 ]
 
-for (const colorScheme of ['light', 'dark'] as const) {
+/** Declares the axe checks of every public page, in light and dark mode. */
+function checkEveryPageAt(viewport: { width: number; height: number }) {
+  test.use({ viewport })
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    for (const { name, path, heading } of pages) {
+      test(`the public ${name} page has no WCAG 2.1 AA violations in ${colorScheme} mode`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ colorScheme })
+        await page.goto(path)
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
+
+        const results = await new AxeBuilder({ page }).withTags(WCAG_21_AA).analyze()
+
+        expect(results.violations).toEqual([])
+      })
+    }
+  }
+}
+
+test.describe('on a phone screen', { tag: '@chromium-only' }, () => {
+  checkEveryPageAt(PHONE)
+})
+
+test.describe('on a tablet screen', { tag: '@chromium-only' }, () => {
+  checkEveryPageAt(TABLET)
+})
+
+test.describe('on a laptop screen', () => {
+  checkEveryPageAt(LAPTOP)
+})
+
+test.describe('on a 320 pixel wide screen', () => {
+  test.use({ viewport: PHONE })
+
   for (const { name, path, heading } of pages) {
-    test(`the public ${name} page has no WCAG 2.1 AA violations in ${colorScheme} mode`, async ({
-      page,
-    }) => {
-      await page.emulateMedia({ colorScheme })
+    test(`the public ${name} page fits without scrolling sideways`, async ({ page }) => {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
 
-      const results = await new AxeBuilder({ page }).withTags(WCAG_21_AA).analyze()
-
-      expect(results.violations).toEqual([])
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
     })
   }
-}
+})

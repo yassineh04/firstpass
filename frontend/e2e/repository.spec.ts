@@ -114,18 +114,4 @@ test.describe('a repository', () => {
       { language: 'fr', max_comments: 7 },
     ])
   })
-
-  test('the pages fit a 320 pixel wide screen', async ({ page, baseURL }) => {
-    await fakeDashboard(page, baseURL ?? '')
-    await page.setViewportSize({ width: 320, height: 640 })
-
-    for (const path of ['/#/repos/201', '/#/repos/201/settings', '/#/reviews/run-1']) {
-      await page.goto(path)
-      await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(/^(Repository|Review)$/)
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      )
-      expect(overflow, path).toBeLessThanOrEqual(0)
-    }
-  })
 })

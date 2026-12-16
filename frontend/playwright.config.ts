@@ -25,10 +25,13 @@ export default defineConfig({
     locale: 'en-US',
     trace: 'on-first-retry',
   },
+  // Firefox and WebKit skip the accessibility checks at phone and tablet sizes: which layout a page
+  // uses depends on its width, not on the engine, and Chromium runs them all. Every engine runs the
+  // laptop-size checks and the 320-pixel reflow checks.
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, grepInvert: /@chromium-only/ },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, grepInvert: /@chromium-only/ },
   ],
   webServer: {
     command: isBuild ? 'npm run preview' : 'npm run dev',

@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 
 import { fakeDashboard, fakeSignIn } from './fakeApi'
 import { expect, test } from './fixtures'
+import { horizontalOverflow, PHONE } from './screens'
 
 async function openRepositories(page: Page) {
   await page.goto('/#/repos')
@@ -128,16 +129,13 @@ test.describe('my repositories', () => {
     baseURL,
   }) => {
     await fakeDashboard(page, baseURL ?? '')
-    await page.setViewportSize({ width: 320, height: 640 })
+    await page.setViewportSize(PHONE)
     await openRepositories(page)
     await expect(secretSwitch(page)).toBeVisible()
 
     await expect(page.getByRole('table')).toHaveCount(0)
     await expect(page.getByRole('list', { name: 'Repositories of octo-org' })).toBeVisible()
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    )
-    expect(overflow).toBeLessThanOrEqual(0)
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
   })
 
   test('a wide screen shows a table of the repositories', async ({ page, baseURL }) => {
