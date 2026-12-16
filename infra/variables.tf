@@ -20,6 +20,12 @@ variable "worker_package" {
   default     = "../backend/review-worker/build/lambda/review-worker.zip"
 }
 
+variable "api_package" {
+  description = "Path of the dashboard API Lambda package, built by ./gradlew :api:lambdaZip in backend/."
+  type        = string
+  default     = "../backend/api/build/lambda/api.zip"
+}
+
 variable "ssm_prefix" {
   description = "Path under which the SSM parameters were created by hand (ADR 0013), without a trailing slash."
   type        = string
@@ -47,4 +53,16 @@ variable "transparency_url" {
   type        = string
   # The public page published by .github/workflows/pages.yml (ADR 0019).
   default = "https://yassineh04.github.io/firstpass/#/how-it-works"
+}
+
+variable "dashboard_url" {
+  description = "Address of the dashboard. The API sends the browser back to it after the sign-in, and only its origin may call the API from a browser."
+  type        = string
+  # The dashboard that .github/workflows/pages.yml publishes once the API URL is set (ADR 0019, ADR 0020).
+  default = "https://yassineh04.github.io/firstpass/"
+
+  validation {
+    condition     = can(regex("^https://[^/?#]+(/[^?#]*)?$", var.dashboard_url))
+    error_message = "The dashboard_url value must be an https URL without query or fragment, for example https://yassineh04.github.io/firstpass/."
+  }
 }

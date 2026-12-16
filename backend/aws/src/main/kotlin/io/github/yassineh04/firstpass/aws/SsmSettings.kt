@@ -31,7 +31,9 @@ class SsmSettings internal constructor(
         val missing = mutableListOf<String>()
         parameters.keys.chunked(MAX_NAMES).forEach { names ->
             val response = ssm.getParameters { it.names(names).withDecryption(true) }
-            response.parameters().forEach { settings[parameters.getValue(it.name())] = it.value() }
+            // A value put with `--value file://...` keeps the file's line ending, which would
+            // change a secret; no FirstPass setting starts or ends with a space.
+            response.parameters().forEach { settings[parameters.getValue(it.name())] = it.value().trim() }
             missing += response.invalidParameters()
         }
         val required = missing - optional

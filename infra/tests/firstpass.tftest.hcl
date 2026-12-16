@@ -46,10 +46,26 @@ override_resource {
   values = { arn = "arn:aws:lambda:ca-central-1:123456789012:function:firstpass-worker:live" }
 }
 
+override_resource {
+  target = aws_iam_role.webhook
+  values = { arn = "arn:aws:iam::123456789012:role/firstpass-webhook" }
+}
+
+override_resource {
+  target = aws_iam_role.worker
+  values = { arn = "arn:aws:iam::123456789012:role/firstpass-worker" }
+}
+
+override_resource {
+  target = aws_iam_role.api
+  values = { arn = "arn:aws:iam::123456789012:role/firstpass-api" }
+}
+
 variables {
   aws_region      = "ca-central-1"
   webhook_package = "tests/fixtures/package.zip"
   worker_package  = "tests/fixtures/package.zip"
+  api_package     = "tests/fixtures/package.zip"
 }
 
 run "table_stays_within_the_free_provisioned_capacity" {
@@ -83,14 +99,18 @@ run "logs_are_kept_seven_days" {
   command = apply
 
   assert {
-    condition     = aws_cloudwatch_log_group.webhook.retention_in_days == 7 && aws_cloudwatch_log_group.worker.retention_in_days == 7
-    error_message = "Both log groups must keep logs 7 days."
+    condition = alltrue([
+      for group in [aws_cloudwatch_log_group.webhook, aws_cloudwatch_log_group.worker, aws_cloudwatch_log_group.api] :
+      group.retention_in_days == 7
+    ])
+    error_message = "Every log group must keep logs 7 days."
   }
 
   assert {
     condition = (
       aws_lambda_function.webhook.logging_config[0].log_group == aws_cloudwatch_log_group.webhook.name &&
-      aws_lambda_function.worker.logging_config[0].log_group == aws_cloudwatch_log_group.worker.name
+      aws_lambda_function.worker.logging_config[0].log_group == aws_cloudwatch_log_group.worker.name &&
+      aws_lambda_function.api.logging_config[0].log_group == aws_cloudwatch_log_group.api.name
     )
     error_message = "Each function must log to the group Terraform created, whose retention is set."
   }
@@ -101,10 +121,10 @@ run "functions_use_snapstart_through_their_live_alias" {
 
   assert {
     condition = alltrue([
-      for function in [aws_lambda_function.webhook, aws_lambda_function.worker] :
+      for function in [aws_lambda_function.webhook, aws_lambda_function.worker, aws_lambda_function.api] :
       function.runtime == "java21" && function.publish && function.snap_start[0].apply_on == "PublishedVersions"
     ])
-    error_message = "Both functions must run Java 21 and publish versions for SnapStart."
+    error_message = "Every function must run Java 21 and publish versions for SnapStart."
   }
 
   assert {
@@ -123,8 +143,60 @@ run "functions_use_snapstart_through_their_live_alias" {
   }
 
   assert {
-    condition     = aws_lambda_alias.webhook.function_version == aws_lambda_function.webhook.version
-    error_message = "The live alias must follow the last published version."
+    condition = (
+      aws_lambda_alias.webhook.function_version == aws_lambda_function.webhook.version &&
+      aws_lambda_alias.api.function_version == aws_lambda_function.api.version
+    )
+    error_message = "Each live alias must follow the last published version."
+  }
+}
+
+# Spring starts in 20 to 26 seconds, so the API depends on SnapStart (ADR 0020).
+run "the_api_answers_through_its_live_alias_with_snapstart" {
+  command = apply
+
+  assert {
+    condition     = aws_lambda_function.api.handler == "io.github.yassineh04.firstpass.api.ApiFunction"
+    error_message = "The API must start through ApiFunction."
+  }
+
+  assert {
+    condition     = aws_lambda_function.api.timeout == 15 && aws_lambda_function.api.memory_size == 1024
+    error_message = "The API must have 15 seconds and 1024 MB."
+  }
+
+  assert {
+    condition     = aws_lambda_function_url.api.qualifier == "live" && aws_lambda_function_url.api.authorization_type == "NONE"
+    error_message = "The API URL must point to the live alias and be public: browsers cannot sign AWS requests."
+  }
+
+  assert {
+    condition     = length(aws_lambda_function_url.api.cors) == 0
+    error_message = "The function URL must not answer CORS itself: Spring does, on its 401 and 403 too."
+  }
+
+  assert {
+    condition     = output.api_url == aws_lambda_function_url.api.function_url
+    error_message = "The API URL output must be the URL of the live alias."
+  }
+}
+
+run "the_api_holds_no_secret_and_returns_to_the_published_dashboard" {
+  command = plan
+
+  assert {
+    condition     = sort(keys(aws_lambda_function.api.environment[0].variables)) == sort(["DYNAMODB_TABLE", "FIRSTPASS_DASHBOARD_URL", "SSM_PREFIX"])
+    error_message = "The API environment must hold only the table, the dashboard's address and the SSM prefix."
+  }
+
+  assert {
+    condition     = aws_lambda_function.api.environment[0].variables["FIRSTPASS_DASHBOARD_URL"] == "https://yassineh04.github.io/firstpass/"
+    error_message = "By default, the sign-in must return to the dashboard on GitHub Pages."
+  }
+
+  assert {
+    condition     = aws_lambda_function.api.environment[0].variables["SSM_PREFIX"] == "/firstpass"
+    error_message = "The API must read its settings under the SSM prefix."
   }
 }
 
@@ -173,10 +245,20 @@ run "roles_allow_only_what_each_function_does" {
   command = apply
 
   assert {
+    condition = (
+      aws_lambda_function.webhook.role == aws_iam_role.webhook.arn &&
+      aws_lambda_function.worker.role == aws_iam_role.worker.arn &&
+      aws_lambda_function.api.role == aws_iam_role.api.arn
+    )
+    error_message = "Each function must run with its own role, limited to what it does."
+  }
+
+  assert {
     condition = alltrue([
       for statement in concat(
         jsondecode(aws_iam_role_policy.webhook.policy).Statement,
         jsondecode(aws_iam_role_policy.worker.policy).Statement,
+        jsondecode(aws_iam_role_policy.api.policy).Statement,
       ) : statement.Resource != "*"
     ])
     error_message = "No statement may apply to every resource."
@@ -197,17 +279,45 @@ run "roles_allow_only_what_each_function_does" {
 
   assert {
     condition = alltrue([
-      for policy in [aws_iam_role_policy.webhook.policy, aws_iam_role_policy.worker.policy] :
+      for policy in [aws_iam_role_policy.webhook.policy, aws_iam_role_policy.worker.policy, aws_iam_role_policy.api.policy] :
       [for s in jsondecode(policy).Statement : s if s.Sid == "DecryptParameters"][0].Condition.StringEquals["kms:ViaService"] == "ssm.ca-central-1.amazonaws.com"
     ])
     error_message = "kms:Decrypt must be limited to calls made through SSM."
   }
 
   assert {
-    condition = !contains(flatten([
-      for s in jsondecode(aws_iam_role_policy.worker.policy).Statement : s.Action
-    ]), "dynamodb:Scan")
+    condition = alltrue([
+      for policy in [aws_iam_role_policy.worker.policy, aws_iam_role_policy.api.policy] :
+      !contains(flatten([for s in jsondecode(policy).Statement : s.Action]), "dynamodb:Scan")
+    ])
     error_message = "No role may scan the table (design 8: no Scan)."
+  }
+
+  assert {
+    condition = (
+      sort([for s in jsondecode(aws_iam_role_policy.api.policy).Statement : s if s.Sid == "UseTable"][0].Action) ==
+      sort(["dynamodb:BatchGetItem", "dynamodb:DeleteItem", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query", "dynamodb:UpdateItem"]) &&
+      [for s in jsondecode(aws_iam_role_policy.api.policy).Statement : s if s.Sid == "UseTable"][0].Resource == aws_dynamodb_table.firstpass.arn
+    )
+    error_message = "The API may only make the table calls its code makes, on the table itself."
+  }
+
+  assert {
+    condition = (
+      [for s in jsondecode(aws_iam_role_policy.api.policy).Statement : s if s.Sid == "FindRepositories"][0].Action == "dynamodb:Query" &&
+      [for s in jsondecode(aws_iam_role_policy.api.policy).Statement : s if s.Sid == "FindRepositories"][0].Resource == "${aws_dynamodb_table.firstpass.arn}/index/GSI1"
+    )
+    error_message = "The API may only query GSI1, to find a repository by its ID."
+  }
+
+  assert {
+    condition = sort([for s in jsondecode(aws_iam_role_policy.api.policy).Statement : s if s.Sid == "ReadSignInSettings"][0].Resource) == sort([
+      "arn:aws:ssm:ca-central-1:123456789012:parameter/firstpass/api/url",
+      "arn:aws:ssm:ca-central-1:123456789012:parameter/firstpass/auth/jwt-signing-key",
+      "arn:aws:ssm:ca-central-1:123456789012:parameter/firstpass/github/client-id",
+      "arn:aws:ssm:ca-central-1:123456789012:parameter/firstpass/github/client-secret",
+    ])
+    error_message = "The API may read its four sign-in parameters only, never the app's private key or the AI keys."
   }
 }
 
