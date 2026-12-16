@@ -63,6 +63,28 @@ class SsmSettingsTest {
     }
 
     @Test
+    fun `drops the line ending that a value read from a file keeps`() {
+        val ssm =
+            FakeSsm(
+                mapOf(
+                    "/firstpass/github/webhook-secret" to "s3cret-value\n",
+                    "/firstpass/github/client-secret" to " client-secret-value\r\n",
+                ),
+            )
+
+        val settings =
+            SsmSettings(ssm).load(
+                mapOf(
+                    "/firstpass/github/webhook-secret" to "GITHUB_WEBHOOK_SECRET",
+                    "/firstpass/github/client-secret" to "GITHUB_CLIENT_SECRET",
+                ),
+            )
+
+        settings shouldBe
+            mapOf("GITHUB_WEBHOOK_SECRET" to "s3cret-value", "GITHUB_CLIENT_SECRET" to "client-secret-value")
+    }
+
+    @Test
     fun `asks for 10 names at most per call, the GetParameters maximum`() {
         val names = (1..12).associate { "/firstpass/p$it" to "P$it" }
         val ssm = FakeSsm(names.mapValues { "v" })
