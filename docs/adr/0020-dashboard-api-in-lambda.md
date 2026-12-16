@@ -22,7 +22,7 @@ ADR 0003 and ADR 0012 put the Spring Boot API on Lambda, behind a function URL, 
   - the callback URL.
 
   On the maintainer's machine they come from `.env` and are still checked at startup. In Lambda they come from four SSM parameters, read in one call: `/firstpass/github/client-id`, `/firstpass/github/client-secret`, `/firstpass/auth/jwt-signing-key` and the new `/firstpass/api/url`. The last one is a `String` holding the function URL, and the callback URL is derived from it. If a parameter is missing, the request fails with a Problem Details, and the next request reads SSM again, so creating the parameter needs no redeployment.
-- **Package.** The `api` module produces a `.zip` with the convention of the other functions (ADR 0011). It leaves out the embedded Tomcat, which only `bootRun` uses.
+- **Package.** The `api` module produces a `.zip` with the convention of the other functions (ADR 0011). It leaves out the embedded Tomcat, which only `bootRun` uses. The adapter also brings an auto-configuration, `ServerlessAutoConfiguration`, that replaces the web server with its own, which never listens. The default profile excludes it, so that `bootRun` keeps Tomcat, and the `lambda` profile puts it back.
 - **CORS.** CORS is declared as a `UrlBasedCorsConfigurationSource` bean, which Spring Security applies before its own filters. The function URL gets no CORS settings of its own.
 - **Errors.** A filter placed right after the CORS filter turns any unexpected failure into a 500 Problem Details. The CORS headers are kept, and the detail of the failure is logged, never sent.
 - **Dashboard address.** `firstpass.dashboard-url` holds the dashboard's full address, so the sign-in returns to `https://yassineh04.github.io/firstpass/` in Lambda. CORS allows only its origin.
@@ -39,7 +39,7 @@ ADR 0003 and ADR 0012 put the Spring Boot API on Lambda, behind a function URL, 
 
 - Positive: no secret is ever stored in a snapshot, and the first apply needs no parameter that does not exist yet.
 - Positive: the API answers every error as Problem Details, with CORS headers, both on the maintainer's machine and in Lambda.
-- Positive: `ApiFunctionTest` sends function URL events to the real handler, and a local run on the Lambda Java 21 image checked the package itself, without Tomcat.
+- Positive: `ApiFunctionTest` sends function URL events to the real handler, and a local run on the Lambda Java 21 image checked the package itself, without Tomcat. `LocalServerTest` checks that the API still answers over HTTP through Tomcat on the maintainer's machine, and `LambdaWebServerTest` that the `lambda` profile never uses Tomcat.
 - Negative: the package weighs about 45 MB of the 50 MB a direct upload allows. `checkLambdaSize` fails the build beyond that limit. A larger API would need its dependencies trimmed, since S3 is ruled out (ADR 0011).
 - Negative: the first sign-in after each restore pays for one SSM call, and the first call to `/api/v1/openapi.json` takes several seconds while springdoc builds the description.
 - Negative: the maintainer creates one more SSM parameter after the first apply, with the URL Terraform prints, and registers the callback URL in the GitHub App.
