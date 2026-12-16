@@ -107,3 +107,59 @@ resource "aws_iam_role_policy" "worker" {
     ]
   })
 }
+
+resource "aws_iam_role" "api" {
+  name               = "${local.name}-api"
+  assume_role_policy = local.lambda_trust_policy
+}
+
+# The API reads and writes about ten kinds of items (sign-ins, sessions, repositories, settings,
+# reviews, counters): a list of key prefixes would be long and brittle, so the role is limited to
+# the calls its code makes, and never scans.
+resource "aws_iam_role_policy" "api" {
+  name = "${local.name}-api"
+  role = aws_iam_role.api.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "WriteLogs"
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+        Resource = "${aws_cloudwatch_log_group.api.arn}:*"
+      },
+      {
+        Sid    = "UseTable"
+        Effect = "Allow"
+        Action = [
+          "dynamodb:GetItem",
+          "dynamodb:PutItem",
+          "dynamodb:UpdateItem",
+          "dynamodb:DeleteItem",
+          "dynamodb:Query",
+          "dynamodb:BatchGetItem",
+        ]
+        Resource = aws_dynamodb_table.firstpass.arn
+      },
+      {
+        # A repository by its ID alone, for its settings page.
+        Sid      = "FindRepositories"
+        Effect   = "Allow"
+        Action   = "dynamodb:Query"
+        Resource = "${aws_dynamodb_table.firstpass.arn}/index/GSI1"
+      },
+      {
+        Sid    = "ReadSignInSettings"
+        Effect = "Allow"
+        Action = "ssm:GetParameters"
+        Resource = [
+          "${local.ssm_parameter_arn}/github/client-id",
+          "${local.ssm_parameter_arn}/github/client-secret",
+          "${local.ssm_parameter_arn}/auth/jwt-signing-key",
+          "${local.ssm_parameter_arn}/api/url",
+        ]
+      },
+      local.decrypt_parameters,
+    ]
+  })
+}

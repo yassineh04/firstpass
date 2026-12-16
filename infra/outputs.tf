@@ -3,6 +3,11 @@ output "webhook_url" {
   value       = aws_lambda_function_url.webhook.function_url
 }
 
+output "api_url" {
+  description = "URL of the dashboard API, the function URL of its live alias: store it in the api/url SSM parameter, and register <api_url>api/v1/auth/callback in the production GitHub App."
+  value       = aws_lambda_function_url.api.function_url
+}
+
 output "review_queue_url" {
   description = "URL of the review queue."
   value       = aws_sqs_queue.jobs.url
