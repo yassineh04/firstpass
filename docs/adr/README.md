@@ -26,3 +26,4 @@ To add a record, copy [template.md](template.md), give it the next number and op
 | [0018](0018-generated-api-types-hand-written-client.md) | Dashboard API types are generated from a committed contract; the client is hand-written | Accepted |
 | [0019](0019-public-pages-only-on-github-pages.md) | Only the public pages on GitHub Pages | Accepted |
 | [0020](0020-dashboard-api-in-lambda.md) | The dashboard API in Lambda: settings on first use, URL in SSM | Accepted |
+| [0021](0021-incremental-review-of-pull-request-hunks.md) | Incremental review sends the pull request's hunks that changed since the last review | Accepted |

@@ -25,7 +25,7 @@ flowchart LR
 ```
 
 1. GitHub sends a signed webhook. The handler verifies the signature, drops duplicates, queues a job and answers within two seconds.
-2. The worker fetches the diff, filters files, redacts secrets and sends annotated hunks to the LLM in batches.
+2. The worker fetches the diff, filters files, redacts secrets and sends annotated hunks to the LLM in batches. On a later push, it sends only the hunks that changed since the last reviewed commit ([ADR 0021](docs/adr/0021-incremental-review-of-pull-request-hunks.md)).
 3. Only schema-valid findings that land on real diff lines are posted, as a single `COMMENT` review.
 
 ## Principles
