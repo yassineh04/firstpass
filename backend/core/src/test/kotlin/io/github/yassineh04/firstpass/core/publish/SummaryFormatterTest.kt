@@ -168,6 +168,20 @@ class SummaryFormatterTest {
     }
 
     @Test
+    fun `says that an incremental review covered the changes since the last reviewed commit, in both languages`() {
+        val since = "0123456789abcdef0123456789abcdef01234567"
+
+        SummaryFormatter.summary(input(report(), changedFiles = 1).copy(reviewedSince = since)) shouldContain
+            "- Reviewed: 1 file, changed since 0123456 (the last reviewed commit)"
+        SummaryFormatter.summary(
+            input(report(), changedFiles = 1, language = ReviewLanguage.FR).copy(reviewedSince = since),
+        ) shouldContain "- Relus : 1 fichier, modifié depuis 0123456 (le dernier commit relu)"
+        SummaryFormatter.summary(
+            input(report(), changedFiles = 2, language = ReviewLanguage.FR).copy(reviewedSince = since),
+        ) shouldContain "- Relus : 2 fichiers, modifiés depuis 0123456 (le dernier commit relu)"
+    }
+
+    @Test
     fun `gives the time in seconds under a minute, and leaves the model out when none answered`() {
         val summary =
             SummaryFormatter.summary(

@@ -1,5 +1,7 @@
 package io.github.yassineh04.firstpass.core.job
 
+import io.github.yassineh04.firstpass.core.diff.DiffFile
+import io.github.yassineh04.firstpass.core.diff.IncrementalScope
 import io.github.yassineh04.firstpass.core.finding.Finding
 import io.github.yassineh04.firstpass.core.github.CheckConclusion
 import io.github.yassineh04.firstpass.core.github.CheckRunState
@@ -24,6 +26,7 @@ import io.github.yassineh04.firstpass.core.store.ReviewRunStore
 import io.github.yassineh04.firstpass.core.store.RunStatus
 import io.github.yassineh04.firstpass.core.store.UsageStore
 import io.github.yassineh04.firstpass.core.webhook.Job
+import io.github.yassineh04.firstpass.core.webhook.ReviewTrigger
 import java.time.Clock
 import java.time.Duration
 
@@ -31,8 +34,8 @@ import java.time.Duration
  * The second half of a review job: the changed files, the review itself, a last check that the
  * head did not move, one COMMENT review, the end of the check run and the records.
  *
- * A later push that finds nothing new publishes no review, only the check run: re-reviewing the
- * whole pull request on each push must not add an empty review each time.
+ * A later push reviews only the hunks changed since the last reviewed commit. When it finds
+ * nothing new, it publishes no review, only the check run: each push must not add an empty review.
  */
 class ReviewJobRunner(
     private val github: GitHubPort,
@@ -50,12 +53,12 @@ class ReviewJobRunner(
 
     fun run(context: ReviewContext): RunStatus {
         val job = context.job
-        val files = github.pullRequestFiles(job.installationId, job.repository, job.pullRequest)
+        val scope = scope(context)
         val day = quota.dayKey()
         val request =
             ReviewRequest(
                 pullRequest = PullRequestInfo(job.pullRequest, context.pullRequest.title, context.pullRequest.body),
-                files = files,
+                files = scope.files,
                 settings = context.settings,
                 // The review of the installation was already reserved, atomically, by the preparation.
                 usage = DailyUsage(installationReviews = 0, globalLlmCalls = usage.globalLlmCalls(day)),
@@ -71,8 +74,24 @@ class ReviewJobRunner(
                 ).review(request)
         ) {
             is ReviewOutcome.QuotaExceeded -> refuse(context, outcome.reason)
-            is ReviewOutcome.Completed -> finish(context, Review(files.size, outcome.report, available = true), day)
-            is ReviewOutcome.Unavailable -> finish(context, Review(files.size, outcome.report, available = false), day)
+            is ReviewOutcome.Completed -> finish(context, Review(scope, outcome.report, available = true), day)
+            is ReviewOutcome.Unavailable -> finish(context, Review(scope, outcome.report, available = false), day)
+        }
+    }
+
+    /**
+     * On a push after a review, the hunks changed since the last reviewed commit; otherwise, or when
+     * GitHub cannot compare that commit with the head, the whole pull request.
+     */
+    private fun scope(context: ReviewContext): ReviewScope {
+        val job = context.job
+        val files = github.pullRequestFiles(job.installationId, job.repository, job.pullRequest)
+        val reviewed = context.state.lastReviewedSha.takeIf { job.trigger == ReviewTrigger.SYNCHRONIZE }
+        val changes = reviewed?.let { github.changesSince(job.installationId, job.repository, it, job.headSha) }
+        return if (reviewed == null || changes == null) {
+            ReviewScope(files, since = null)
+        } else {
+            ReviewScope(IncrementalScope.narrow(files, changes), since = reviewed)
         }
     }
 
@@ -94,7 +113,7 @@ class ReviewJobRunner(
     }
 
     private class Review(
-        val changedFiles: Int,
+        val scope: ReviewScope,
         val report: ReviewReport,
         val available: Boolean,
     ) {
@@ -121,7 +140,7 @@ class ReviewJobRunner(
                     review,
                 )
             ) {
-                publisher.publish(context, review.changedFiles, review.report)
+                publisher.publish(context, review.scope, review.report)
             } else {
                 null
             }
@@ -240,7 +259,7 @@ class ReviewJobRunner(
                 startedAt = context.startedAt,
                 durationMs = Duration.between(context.startedAt, clock.instant()).toMillis(),
                 usage = review?.report?.usage.orEmpty(),
-                filesReviewed = ((review?.changedFiles ?: 0) - skipped).coerceAtLeast(0),
+                filesReviewed = ((review?.scope?.files?.size ?: 0) - skipped).coerceAtLeast(0),
                 filesSkipped = skipped,
                 findingsPosted = inline.size,
                 findingsSummarized = summary.size,
@@ -257,6 +276,12 @@ class ReviewJobRunner(
         const val MAX_FINGERPRINTS = 500
     }
 }
+
+/** What a review covers: the files sent, and the last reviewed commit when only the changes since it are. */
+internal class ReviewScope(
+    val files: List<DiffFile>,
+    val since: String?,
+)
 
 /** How a review job ended: stopped before the review, or finished with a status. */
 sealed interface ReviewJobResult {

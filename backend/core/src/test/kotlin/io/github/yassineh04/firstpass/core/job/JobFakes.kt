@@ -130,6 +130,16 @@ internal class FakeGitHub : GitHubPort {
         number: Int,
     ): List<DiffFile> = files.also { calls += "pullRequestFiles" }
 
+    /** What GitHub answers to a comparison with the last reviewed commit; null when it cannot compare. */
+    var changes: List<DiffFile>? = null
+
+    override fun changesSince(
+        installationId: Long,
+        repository: RepositoryRef,
+        reviewedSha: String,
+        headSha: String,
+    ): List<DiffFile>? = changes.also { calls += "changesSince:$reviewedSha...$headSha" }
+
     override fun updateCheckRun(
         installationId: Long,
         repository: RepositoryRef,

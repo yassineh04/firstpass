@@ -30,13 +30,13 @@ internal class ReviewPublisher(
     /** GitHub refuses the whole review when one inline comment is invalid (HTTP 422): they all move to the summary. */
     fun publish(
         context: ReviewContext,
-        changedFiles: Int,
+        scope: ReviewScope,
         report: ReviewReport,
     ): Published {
-        val first = submission(context, changedFiles, report)
+        val first = submission(context, scope, report)
         if (send(context, first)) return Published(report, first.body, accepted = true)
         val moved = report.copy(inline = emptyList(), summary = report.inline + report.summary)
-        val second = submission(context, changedFiles, moved)
+        val second = submission(context, scope, moved)
         return Published(moved, second.body, accepted = send(context, second))
     }
 
@@ -48,7 +48,7 @@ internal class ReviewPublisher(
 
     private fun submission(
         context: ReviewContext,
-        changedFiles: Int,
+        scope: ReviewScope,
         report: ReviewReport,
     ): ReviewSubmission {
         val language = context.settings.language
@@ -62,12 +62,13 @@ internal class ReviewPublisher(
         val summary =
             SummaryInput(
                 report,
-                changedFiles,
+                scope.files.size,
                 context.settings.maxComments,
                 context.configIssues,
                 duration,
                 language,
                 transparencyUrl,
+                scope.since,
             )
         val comments =
             report.inline.map {

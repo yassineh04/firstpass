@@ -12,6 +12,7 @@ import com.github.tomakehurst.wiremock.client.WireMock.post
 import com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
+import com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.options
 import io.github.yassineh04.firstpass.core.diff.DiffFile
 import io.github.yassineh04.firstpass.core.diff.FileStatus
@@ -134,6 +135,65 @@ class GitHubRestClientTest {
                 DiffFile("src/Gone.kt", FileStatus.REMOVED, null),
                 DiffFile("src/Copy.kt", FileStatus.COPIED, null),
             )
+    }
+
+    @Test
+    fun `reads the files changed since the last reviewed commit when the head comes after it`() {
+        val files =
+            """
+            [{"filename": "src/A.kt", "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+b"},
+             {"filename": "src/New.kt", "status": "renamed", "previous_filename": "src/Old.kt"}]
+            """.trimIndent()
+        server.stubFor(get(COMPARE).willReturn(aResponse().withBody(comparison("ahead", files))))
+
+        client.changesSince(42, sandbox, "abc1234", "def5678") shouldContainExactly
+            listOf(
+                DiffFile("src/A.kt", FileStatus.MODIFIED, "@@ -1 +1 @@\n-a\n+b"),
+                DiffFile("src/New.kt", FileStatus.RENAMED, null, previousPath = "src/Old.kt"),
+            )
+    }
+
+    @Test
+    fun `answers nothing when the head does not come after the reviewed commit, as after a force-push`() {
+        for (status in listOf("diverged", "behind", "identical")) {
+            server.stubFor(get(COMPARE).willReturn(aResponse().withBody(comparison(status, "[]"))))
+
+            client.changesSince(42, sandbox, "abc1234", "def5678").shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `answers nothing when GitHub cannot compare the two commits, and fails on any other error`() {
+        for (status in listOf(404, 422)) {
+            server.stubFor(get(COMPARE).willReturn(aResponse().withStatus(status).withBody("""{"message": "No"}""")))
+
+            client.changesSince(42, sandbox, "abc1234", "def5678").shouldBeNull()
+        }
+        server.stubFor(get(COMPARE).willReturn(aResponse().withStatus(500)))
+
+        shouldThrow<GitHubApiException> { client.changesSince(42, sandbox, "abc1234", "def5678") }
+    }
+
+    @Test
+    fun `answers nothing when the comparison lists 300 files, the most GitHub returns`() {
+        fun files(count: Int) =
+            (1..count).joinToString(",", "[", "]") {
+                """{"filename": "f$it.kt", "status": "added", "patch": "@@ -0,0 +1 @@\n+x"}"""
+            }
+        server.stubFor(get(COMPARE).willReturn(aResponse().withBody(comparison("ahead", files(300)))))
+
+        client.changesSince(42, sandbox, "abc1234", "def5678").shouldBeNull()
+
+        server.stubFor(get(COMPARE).willReturn(aResponse().withBody(comparison("ahead", files(299)))))
+
+        client.changesSince(42, sandbox, "abc1234", "def5678").shouldNotBeNull().size shouldBe 299
+    }
+
+    @Test
+    fun `never puts anything but a commit id in the comparison path`() {
+        client.changesSince(42, sandbox, "main/../../x", "def5678").shouldBeNull()
+
+        server.verify(0, getRequestedFor(urlPathMatching("/repos/octo/sandbox/compare/.*")))
     }
 
     @Test
@@ -306,5 +366,14 @@ class GitHubRestClientTest {
         )
         shouldThrow<GitHubApiException> { client.publishReview(42, sandbox, 3, review) }.status shouldBe 404
         shouldThrow<GitHubApiException> { client.pullRequest(42, sandbox, 9) }
+    }
+
+    private fun comparison(
+        status: String,
+        files: String,
+    ) = """{"status": "$status", "ahead_by": 1, "behind_by": 0, "total_commits": 1, "commits": [], "files": $files}"""
+
+    private companion object {
+        const val COMPARE = "/repos/octo/sandbox/compare/abc1234...def5678?per_page=1"
     }
 }
