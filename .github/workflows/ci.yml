@@ -41,6 +41,26 @@ jobs:
         run: |
           "$RUNNER_TEMP/gitleaks" git --redact --verbose --exit-code 1 .
 
+  references:
+    name: references
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Published files stand on their own: they cite ADRs, never the private planning notes, their
+      # section numbers or their requirement ids. A bracket follows each prefix below, never a
+      # digit, so this step does not find itself.
+      - name: No reference to private planning notes
+        run: |
+          if git grep -n -E '\bdesign [0-9]|design section [0-9]|\bFR-[0-9]{2}\b|[Aa]ccess patterns? [0-9]'; then
+            echo "::error::Cite an ADR or say what the rule is, instead of the planning notes."
+            exit 1
+          fi
+
   backend:
     name: backend
     runs-on: ubuntu-24.04
