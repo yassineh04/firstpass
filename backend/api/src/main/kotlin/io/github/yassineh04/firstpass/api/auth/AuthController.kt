@@ -48,7 +48,7 @@ data class SignedIn(
 )
 
 /**
- * The sign-in routes of design 9. The browser goes to GitHub and back, then to the dashboard with
+ * The sign-in routes (ADR 0005). The browser goes to GitHub and back, then to the dashboard with
  * a one-time code in the hash route (`/#/auth?code=...`), or with an error the dashboard explains.
  */
 @RestController

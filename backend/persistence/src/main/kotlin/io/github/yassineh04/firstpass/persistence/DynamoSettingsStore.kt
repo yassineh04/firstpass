@@ -15,7 +15,7 @@ import io.github.yassineh04.firstpass.core.store.SavedSettings
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue
 
 /**
- * The settings of a repository (design 8, access pattern 3): those an admin saves in the dashboard
+ * The settings of a repository: those an admin saves in the dashboard
  * (`REPO#{repoId}`, `SETTINGS`), with who saved them and when, and the copy of `.firstpass.yml`
  * the review worker last read (`REPO#{repoId}`, `FILE_SETTINGS`, ADR 0017). A setting left unset
  * is not stored, so that it keeps coming from the next source. Choices are stored by their name in

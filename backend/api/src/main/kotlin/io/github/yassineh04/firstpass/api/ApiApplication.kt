@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan
 import org.springframework.boot.runApplication
 import java.nio.file.Path
 
-/** The dashboard API (design 9): Spring Boot finds the controllers and settings of this package. */
+/** The dashboard API: Spring Boot finds the controllers and settings of this package. */
 @SpringBootApplication
 @ConfigurationPropertiesScan
 class ApiApplication

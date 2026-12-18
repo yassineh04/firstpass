@@ -32,7 +32,7 @@ data class InstallationView(
     }
 }
 
-/** Who allowed the reviews of a private repository, and when (FR-03). */
+/** Who allowed the reviews of a private repository, and when. */
 data class ConsentView(
     val by: String,
     val at: Instant,
@@ -63,7 +63,7 @@ data class RepositoryView(
     }
 }
 
-/** The change an admin asks for. Enabling a private repository needs [consent] set to true (FR-03). */
+/** The change an admin asks for. Enabling a private repository needs [consent] set to true. */
 data class RepositoryUpdate(
     val enabled: Boolean,
     val consent: Boolean = false,
@@ -84,8 +84,9 @@ data class UsageView(
 }
 
 /**
- * The installations and repositories of the signed-in user (design 9, FR-22). Every check uses the
- * permissions stored in the session at sign-in, never a value sent by the client.
+ * The installations and repositories of the signed-in user; only an admin changes a repository.
+ * Every check uses the permissions stored in the session at sign-in, never a value sent by the
+ * client.
  */
 @RestController
 @RequestMapping("/api/v1")

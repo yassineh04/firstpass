@@ -54,8 +54,9 @@ class AppCredentials(
 }
 
 /**
- * The JSON Web Token that authenticates the app itself (design 7.1, step 7): RS256, issued 60
- * seconds in the past against clock drift, valid 9 minutes (GitHub allows at most 10).
+ * The JSON Web Token that authenticates the app itself, before it asks for an installation token:
+ * RS256, issued 60 seconds in the past against clock drift, valid 9 minutes (GitHub allows at most
+ * 10).
  */
 object AppJwt {
     private val ISSUED_BEFORE: Duration = Duration.ofSeconds(60)

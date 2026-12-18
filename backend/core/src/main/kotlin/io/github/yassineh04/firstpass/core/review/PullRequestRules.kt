@@ -34,7 +34,7 @@ sealed interface RuleDecision {
     ) : RuleDecision
 }
 
-/** The rules that depend on the settings (design 7.1, step 9), checked before any quota is used. */
+/** The rules that depend on the settings, checked before any quota is used. */
 object PullRequestRules {
     fun check(
         pullRequest: PullRequestFacts,

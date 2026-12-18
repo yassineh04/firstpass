@@ -13,7 +13,7 @@ import io.github.yassineh04.firstpass.core.settings.Expectation
 import io.github.yassineh04.firstpass.core.settings.ReviewLanguage
 import kotlin.time.Duration
 
-/** One inline review comment (design 7.7): severity and category, title, explanation, suggestion, footer. */
+/** One inline review comment: severity and category, title, explanation, suggestion, footer. */
 object CommentFormatter {
     fun inline(
         finding: Finding,
@@ -237,7 +237,7 @@ internal object ConfigIssueTexts {
         }
 }
 
-/** The comment posted instead of a review when a pull request is above the size limit (FR-09). */
+/** The comment posted instead of a review when a pull request is above the size limit. */
 object Notices {
     fun tooLarge(
         changedLines: Int,
@@ -254,7 +254,7 @@ data class CheckRunText(
     val summary: String,
 )
 
-/** Texts of the FirstPass check run. Its conclusion is success or neutral, never failure (FR-13). */
+/** Texts of the FirstPass check run. Its conclusion is success or neutral, never failure. */
 object CheckRunTexts {
     const val NAME = "FirstPass"
 

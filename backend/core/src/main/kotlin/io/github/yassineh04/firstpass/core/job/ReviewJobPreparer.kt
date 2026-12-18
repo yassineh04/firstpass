@@ -65,8 +65,8 @@ sealed interface Preparation {
 }
 
 /**
- * Steps 6 to 11 of a review job (design 7.1): what FirstPass knows without calling GitHub, then
- * the pull request and its settings, the rules that skip it, the daily quota and the check run.
+ * The first half of a review job: what FirstPass knows without calling GitHub, then the pull
+ * request and its settings, the rules that skip it, the daily quota and the check run.
  * Nothing that stops the job before the quota uses any of it.
  */
 class ReviewJobPreparer(
@@ -100,7 +100,7 @@ class ReviewJobPreparer(
             state
         }
 
-    /** Step 6: what FirstPass knows without calling GitHub, including a replay of a head already reviewed. */
+    /** What FirstPass knows without calling GitHub, including a replay of a head already reviewed. */
     private fun knownStop(
         job: Job.Review,
         state: PullRequestState,
@@ -132,7 +132,7 @@ class ReviewJobPreparer(
     }
 
     /**
-     * Steps 8 and 9: the settings of the base branch, then the rules that skip the pull request. A
+     * The settings of the base branch, then the rules that skip the pull request. A
      * copy of the file, or its absence, is kept for the dashboard (ADR 0017), whatever the rules decide.
      */
     private fun withSettings(
@@ -153,7 +153,7 @@ class ReviewJobPreparer(
         }
     }
 
-    /** One explanatory comment per pull request (FR-09), however many pushes follow. */
+    /** One explanatory comment per pull request, however many pushes follow. */
     private fun tooLarge(
         job: Job.Review,
         state: PullRequestState,
@@ -168,7 +168,7 @@ class ReviewJobPreparer(
         return Preparation.Stopped(StopReason.TOO_LARGE)
     }
 
-    /** Steps 10 and 11: the atomic reservation of one review today, then the check run in progress. */
+    /** The atomic reservation of one review today, then the check run in progress. */
     private fun withQuota(
         job: Job.Review,
         state: PullRequestState,
@@ -208,7 +208,7 @@ class ReviewJobPreparer(
 }
 
 /**
- * What a reached quota publishes (design 7.9): one comment per pull request and per UTC day, and
+ * What a reached quota publishes: one comment per pull request and per UTC day, and
  * a neutral check run on the head, so that the author sees why there is no review.
  */
 internal class QuotaRefusal(

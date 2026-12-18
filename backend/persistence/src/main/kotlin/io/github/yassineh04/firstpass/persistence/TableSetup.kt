@@ -15,7 +15,7 @@ import software.amazon.awssdk.services.dynamodb.model.ScalarAttributeType
 
 /**
  * Creates the table on DynamoDB Local, for local development and tests. In AWS, Terraform creates
- * it with the same definition (design 6 and 8).
+ * it with the same definition (infra/dynamodb.tf).
  */
 object TableSetup {
     /** Each of the table and GSI1 gets 5 read and 5 write units: 10 and 10 in all, the always-free allowance. */

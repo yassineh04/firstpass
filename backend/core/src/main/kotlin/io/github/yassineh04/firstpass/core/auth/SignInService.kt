@@ -49,7 +49,7 @@ object ReturnPath {
 }
 
 /**
- * The sign-in with GitHub (design 9, ADR 0005 and 0006): a state and a PKCE secret per attempt,
+ * The sign-in with GitHub (ADR 0005 and 0006): a state and a PKCE secret per attempt,
  * the user's token used once to read who they are and what they can reach, then thrown away; a
  * session of 1 hour; a one-time exchange code of 60 seconds for the dashboard.
  *

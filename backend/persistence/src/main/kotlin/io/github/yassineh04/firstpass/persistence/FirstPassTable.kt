@@ -11,7 +11,7 @@ import java.net.URI
 import java.time.Instant
 
 /**
- * The single table of FirstPass (design 8) and the operations the stores share. Single-item reads
+ * The single table of FirstPass (ADR 0004) and the operations the stores share. Single-item reads
  * are strongly consistent, so that a job never acts on a state an earlier job has just changed.
  */
 class FirstPassTable(

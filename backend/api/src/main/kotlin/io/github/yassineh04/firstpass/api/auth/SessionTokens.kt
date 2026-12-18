@@ -13,7 +13,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException
 import java.time.Clock
 
-/** Signs the session JWT of design 9 and ADR 0006: HS256, claims sub, login and jti, valid as long as the session. */
+/** Signs the session JWT of ADR 0006: HS256, claims sub, login and jti, valid as long as the session. */
 class SessionTokens(
     private val encoder: JwtEncoder,
     private val clock: Clock,
@@ -55,7 +55,7 @@ class SessionAuthentication(
 /**
  * Turns a token whose signature and expiry are valid into its session. The session must still
  * exist and belong to the token's subject: signing out deletes it, so the token stops working at
- * once (design 10).
+ * once.
  */
 class SessionTokenConverter(
     private val signIn: SignInService,

@@ -8,7 +8,7 @@ import java.time.format.DateTimeFormatter
 /** One DynamoDB item, as the low-level client reads and writes it. */
 internal typealias Item = Map<String, AttributeValue>
 
-/** The attribute names every entity shares (design 8). */
+/** The attribute names every entity shares. */
 internal object Attr {
     const val PK = "pk"
     const val SK = "sk"
@@ -38,7 +38,7 @@ internal object Values {
     fun expiry(instant: Instant): AttributeValue = n(instant.epochSecond)
 }
 
-/** The partition and sort keys of every entity (design 8). */
+/** The partition and sort keys of every entity. */
 internal object Keys {
     const val META = "META"
     const val REPO_PREFIX = "REPO#"

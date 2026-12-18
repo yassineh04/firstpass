@@ -12,9 +12,10 @@ import org.springframework.security.web.SecurityFilterChain
 import org.springframework.web.filter.CorsFilter
 
 /**
- * Every route needs a session token, except the public routes of design 9. The API keeps no HTTP
- * session and sets no cookie: the token travels in the Authorization header only, so a forged
- * cross-site request carries no credentials, and CSRF protection is not needed.
+ * Every route needs a session token, except health, the sign-in routes and the OpenAPI
+ * description. The API keeps no HTTP session and sets no cookie: the token travels in the
+ * Authorization header only, so a forged cross-site request carries no credentials, and CSRF
+ * protection is not needed.
  */
 @Configuration
 class SecurityConfiguration {

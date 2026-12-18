@@ -9,7 +9,7 @@ import io.github.yassineh04.firstpass.persistence.FirstPassTable
 import java.time.Clock
 
 /**
- * Builds the webhook intake (design 7.1, steps 2 to 5): the signature check with [secret], the
+ * Builds the webhook intake: the signature check with [secret], the
  * GitHub payload parser, the deliveries recorded in [table] and the hand-off to [jobs], which is
  * the queue in production and a direct call locally.
  */

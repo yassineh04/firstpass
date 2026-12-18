@@ -7,7 +7,7 @@ import io.github.yassineh04.firstpass.core.webhook.ReviewTrigger
 import java.time.Instant
 import java.time.LocalDate
 
-/** An installation of the app on an account (design section 8). */
+/** An installation of the app on an account. */
 data class InstallationRecord(
     val installationId: Long,
     val accountLogin: String,
@@ -17,7 +17,7 @@ data class InstallationRecord(
 
 /**
  * A repository an installation may read. A private repository is created disabled; only an admin's
- * recorded consent ([consentAt], given by the GitHub user [consentBy]) lets it be reviewed (FR-03).
+ * recorded consent ([consentAt], given by the GitHub user [consentBy]) lets it be reviewed.
  */
 data class RepositoryRecord(
     val installationId: Long,
@@ -49,7 +49,7 @@ interface InstallationStore {
         repoId: Long,
     ): RepositoryRecord?
 
-    /** Every repository recorded for [installationId] (design 8, access pattern 1). */
+    /** Every repository recorded for [installationId]. */
     fun repositories(installationId: Long): List<RepositoryRecord>
 
     /** Creates or replaces the installation itself; its repositories are left as they are. */
@@ -60,7 +60,7 @@ interface InstallationStore {
 
     /**
      * Deletes the repository and everything stored about it: dashboard settings, pull request
-     * states, review runs and their findings (FR-02). Nothing happens for an unknown repository.
+     * states, review runs and their findings. Nothing happens for an unknown repository.
      */
     fun purgeRepository(
         installationId: Long,
@@ -113,7 +113,7 @@ enum class RunStatus {
 }
 
 /**
- * One review run (design section 8). Its id is the delivery id and its place in the history the
+ * One review run. Its id is the delivery id and its place in the history the
  * time the webhook was received ([receivedAt]): both stay the same when the job is replayed, so a
  * replayed job overwrites its run instead of adding one.
  */

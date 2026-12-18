@@ -44,7 +44,7 @@ class Worker(
 )
 
 /**
- * Builds the worker from its settings (design 6 and 7.1): the GitHub App, the review providers,
+ * Builds the worker from its settings: the GitHub App, the review providers,
  * the stores on [table] and the default quotas.
  *
  * - `GITHUB_CLIENT_ID` and `GITHUB_APP_PRIVATE_KEY_PATH` (a PKCS#8 key) identify the app.

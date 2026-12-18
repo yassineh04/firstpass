@@ -16,7 +16,7 @@ class ApiProperties(
     val session: SessionSettings,
     val dynamodb: DynamoDb,
 ) {
-    /** The only origin allowed to call the API from a browser (design 9): the dashboard's scheme, host and port. */
+    /** The only origin allowed to call the API from a browser: the dashboard's scheme, host and port. */
     val dashboardOrigin: String
         get() = URI.create(dashboardUrl).let { "${it.scheme}://${it.rawAuthority}" }
 

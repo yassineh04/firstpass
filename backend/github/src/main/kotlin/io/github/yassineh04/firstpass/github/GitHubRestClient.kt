@@ -19,7 +19,7 @@ import java.net.HttpURLConnection.HTTP_OK
 import java.net.URLEncoder
 import java.util.Base64
 
-/** The GitHub calls of a review job, made as the installation (design 7.1, steps 8 to 18). */
+/** The GitHub calls of a review job, made as the installation. */
 class GitHubRestClient(
     private val http: GitHubHttp,
     private val tokens: InstallationTokens,
@@ -149,7 +149,7 @@ class GitHubRestClient(
             }
 
     /**
-     * The event is always COMMENT (FR-10). A 422 means GitHub refused the comments: the answer is
+     * The event is always COMMENT (ADR 0007). A 422 means GitHub refused the comments: the answer is
      * false, so that the caller can publish again without them.
      */
     override fun publishReview(

@@ -11,15 +11,15 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 
-/** What the dashboard reads and changes about installations and repositories (design 8 and 9). */
+/** What the dashboard reads and changes about installations and repositories. */
 interface DashboardStore {
     /** The recorded installations among [installationIds]; the unknown ones are left out. */
     fun installations(installationIds: Collection<Long>): List<InstallationRecord>
 
-    /** Every repository recorded for [installationId] (design 8, access pattern 1). */
+    /** Every repository recorded for [installationId]. */
     fun repositories(installationId: Long): List<RepositoryRecord>
 
-    /** The repository of [repoId], whatever its installation (design 8, access pattern 2). */
+    /** The repository of [repoId], whatever its installation. */
     fun repository(repoId: Long): RepositoryRecord?
 
     /**
@@ -29,7 +29,7 @@ interface DashboardStore {
     fun saveStatus(repository: RepositoryRecord): Boolean
 }
 
-/** The daily review counters of the quotas (design 7.9), as the dashboard reads them. */
+/** The daily review counters of the quotas, as the dashboard reads them. */
 fun interface ReviewCounts {
     /** The reviews counted on [day] (`yyyy-MM-dd`, UTC) for each of [installationIds] that has any. */
     fun reviews(
@@ -62,16 +62,17 @@ sealed interface RepositoryChange {
     /** The user cannot see the repository, or FirstPass does not know it: the answer hides which. */
     data object NotFound : RepositoryChange
 
-    /** The user sees the repository but is not its admin (FR-22). */
+    /** The user sees the repository but is not its admin. */
     data object Forbidden : RepositoryChange
 
-    /** Enabling a private repository needs the admin's explicit consent (FR-03). */
+    /** Enabling a private repository needs the admin's explicit consent. */
     data object ConsentRequired : RepositoryChange
 }
 
 /**
- * The installations and repositories of the dashboard (design 9, FR-03 and FR-22). Every decision
- * uses the session, computed from GitHub at sign-in, never a value sent by the client.
+ * The installations and repositories of the dashboard: only an admin changes a repository, and a
+ * private one needs the admin's consent. Every decision uses the session, computed from GitHub at
+ * sign-in, never a value sent by the client.
  */
 class DashboardService(
     private val store: DashboardStore,
@@ -104,9 +105,9 @@ class DashboardService(
     }
 
     /**
-     * Enables or disables a repository (FR-22). Enabling a private one needs [consent], recorded
-     * with the user's login and the time (FR-03); disabling keeps the last consent, and enabling
-     * again asks for a new one.
+     * Enables or disables a repository. Enabling a private one needs [consent], recorded with the
+     * user's login and the time; disabling keeps the last consent, and enabling again asks for a new
+     * one.
      */
     fun change(
         session: Session,
@@ -145,7 +146,7 @@ class DashboardService(
             RepositoryChange.NotFound
         }
 
-    /** Today's reviews of each of the user's installations, against the daily limit (design 7.9). */
+    /** Today's reviews of each of the user's installations, against the daily limit. */
     fun usage(session: Session): List<InstallationUsage> {
         val installations = installations(session)
         val reviews = counts.reviews(installations.map { it.installationId }, quota.dayKey())

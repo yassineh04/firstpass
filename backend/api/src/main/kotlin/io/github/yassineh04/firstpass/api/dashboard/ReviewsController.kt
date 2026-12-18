@@ -136,7 +136,7 @@ data class ReviewDetailView(
 }
 
 /**
- * The review history of the dashboard (design 9, FR-23): anyone who sees a repository sees its
+ * The review history of the dashboard: anyone who sees a repository sees its
  * reviews and their findings. Reviews are kept 180 days.
  */
 @RestController

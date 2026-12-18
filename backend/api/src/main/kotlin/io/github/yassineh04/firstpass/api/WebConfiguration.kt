@@ -6,10 +6,10 @@ import org.springframework.web.cors.CorsConfiguration
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 
 /**
- * CORS limited to the dashboard's origin, with the methods and headers listed one by one
- * (design 9): a page served from any other origin cannot read the API's answers. Spring Security
- * applies it before its own filters, so its answers (401, 403) carry the headers too, and the
- * dashboard can tell an expired session from a network error.
+ * CORS limited to the dashboard's origin, with the methods and headers listed one by one: a page
+ * served from any other origin cannot read the API's answers. Spring Security applies it before
+ * its own filters, so its answers (401, 403) carry the headers too, and the dashboard can tell an
+ * expired session from a network error.
  */
 @Configuration
 class WebConfiguration(

@@ -8,7 +8,7 @@ import java.time.Clock
 /**
  * Local only: records the installations the app has on GitHub, with their repositories, as an
  * `installation created` webhook would. DynamoDB Local runs in memory and forgets them on each
- * restart; in production, the webhooks record them (FR-01).
+ * restart; in production, the webhooks record them.
  */
 internal class InstallationSync(
     private val worker: Worker,

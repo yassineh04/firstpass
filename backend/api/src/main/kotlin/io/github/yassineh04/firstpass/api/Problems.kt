@@ -24,7 +24,7 @@ import org.springframework.web.filter.OncePerRequestFilter
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
 import tools.jackson.databind.json.JsonMapper
 
-/** The stable codes of the API's errors (design 9), in the `code` member of each Problem Details document. */
+/** The stable codes of the API's errors, in the `code` member of each Problem Details document. */
 object ProblemCodes {
     const val BAD_REQUEST = "bad_request"
     const val UNAUTHENTICATED = "unauthenticated"

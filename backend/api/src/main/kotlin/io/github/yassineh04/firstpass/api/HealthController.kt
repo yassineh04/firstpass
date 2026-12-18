@@ -12,7 +12,7 @@ data class Health(
     val version: String,
 )
 
-/** GET /api/v1/health: public, answers as soon as the API runs (design 9). */
+/** GET /api/v1/health: public, answers as soon as the API runs. */
 @RestController
 @RequestMapping("/api/v1")
 class HealthController(

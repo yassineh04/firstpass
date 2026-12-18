@@ -25,7 +25,7 @@ data class PullRequestDetails(
     fun facts(): PullRequestFacts = PullRequestFacts(draft, authorLogin, authorType, additions, deletions)
 }
 
-/** FirstPass never concludes a check run with failure: it never blocks a merge (FR-13). */
+/** FirstPass never concludes a check run with failure: it never blocks a merge. */
 enum class CheckConclusion {
     SUCCESS,
     NEUTRAL,
@@ -90,7 +90,7 @@ interface GitHubPort {
     )
 
     /**
-     * Publishes one review of type COMMENT, the only type FirstPass ever sends (FR-10): the port
+     * Publishes one review of type COMMENT, the only type FirstPass ever sends (ADR 0007): the port
      * has no way to approve or to request changes. False when GitHub refuses the inline comments
      * (HTTP 422), so that the caller can publish again without them.
      */

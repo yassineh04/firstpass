@@ -1,4 +1,4 @@
-# One role per Lambda, each allowed only what its code does (design 10).
+# One role per Lambda, each allowed only what its code does.
 locals {
   lambda_trust_policy = jsonencode({
     Version = "2012-10-17"

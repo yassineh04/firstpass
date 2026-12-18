@@ -1,4 +1,4 @@
-// Entry point: the dashboard API, on Spring Boot 4 (design 9). It runs on this machine with
+// Entry point: the dashboard API, on Spring Boot 4 (ADR 0012). It runs on this machine with
 // ./gradlew :api:bootRun, next to local-dev (ADR 0016), and in Lambda behind a Function URL
 // (ADR 0020), packaged by lambdaZip.
 import org.springframework.boot.gradle.plugin.SpringBootPlugin
@@ -24,7 +24,7 @@ dependencies {
     // The OpenAPI description, from which the dashboard's TypeScript types are generated (Apache-2.0;
     // alternative: an OpenAPI file written by hand, which drifts from the code).
     implementation(libs.springdoc.openapi.webmvc.api)
-    // Session JWTs (design 9, ADR 0006): Spring Security checks each request, and Nimbus JOSE + JWT
+    // Session JWTs (ADR 0006): Spring Security checks each request, and Nimbus JOSE + JWT
     // signs and verifies the tokens (both Apache-2.0; alternative: a hand-written HMAC filter, easy
     // to get wrong).
     implementation(libs.spring.boot.starter.security.oauth2.resource.server)

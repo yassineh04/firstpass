@@ -15,7 +15,7 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * The review worker Lambda, fed by the SQS queue (design 7.1, steps 6 to 18; ADR 0002). Each
+ * The review worker Lambda, fed by the SQS queue (ADR 0002). Each
  * message is one job; the messages that fail are reported in `batchItemFailures`, so SQS gives
  * back only those, up to 3 times, then moves them to the dead-letter queue.
  * Handler: `io.github.yassineh04.firstpass.worker.WorkerFunction`.

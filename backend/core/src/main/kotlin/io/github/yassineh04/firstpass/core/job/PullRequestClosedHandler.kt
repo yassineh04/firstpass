@@ -4,7 +4,7 @@ import io.github.yassineh04.firstpass.core.store.PullRequestStateStore
 import io.github.yassineh04.firstpass.core.webhook.Job
 
 /**
- * Remembers when a pull request was closed, so that its state expires 90 days later (design 8).
+ * Remembers when a pull request was closed, so that its state expires 90 days later.
  * The closing time is the reception of the webhook, so a replayed job writes the same state.
  */
 class PullRequestClosedHandler(
