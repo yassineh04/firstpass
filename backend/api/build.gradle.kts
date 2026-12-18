@@ -64,3 +64,14 @@ springBoot {
     // Writes META-INF/build-info.properties, from which /api/v1/health reads the version.
     buildInfo()
 }
+
+// The API's own minimum line coverage: the root project checks 70 % across all modules only.
+kover {
+    reports {
+        verify {
+            rule {
+                minBound(70)
+            }
+        }
+    }
+}
