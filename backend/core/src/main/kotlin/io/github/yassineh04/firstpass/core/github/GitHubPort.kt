@@ -81,6 +81,19 @@ interface GitHubPort {
         number: Int,
     ): List<DiffFile>
 
+    /**
+     * The files changed from [reviewedSha] to [headSha], when the head comes after the reviewed
+     * commit in the history. Null when it does not (after a force-push, for example), when GitHub
+     * cannot compare the two commits, or when its list may be incomplete: the caller then reviews
+     * the whole pull request.
+     */
+    fun changesSince(
+        installationId: Long,
+        repository: RepositoryRef,
+        reviewedSha: String,
+        headSha: String,
+    ): List<DiffFile>?
+
     fun updateCheckRun(
         installationId: Long,
         repository: RepositoryRef,

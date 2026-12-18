@@ -25,12 +25,15 @@ import io.github.yassineh04.firstpass.core.settings.ReviewLanguage
 import io.github.yassineh04.firstpass.core.settings.ReviewSettings
 import io.github.yassineh04.firstpass.core.store.PullRequestState
 import io.github.yassineh04.firstpass.core.store.RunStatus
+import io.github.yassineh04.firstpass.core.webhook.ReviewTrigger
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Test
 import java.time.Clock
@@ -43,6 +46,7 @@ class ReviewJobRunnerTest {
     private val github = FakeGitHub().apply { files = listOf(DiffFile(PATH, FileStatus.MODIFIED, PATCH)) }
     private val stores = MemoryStores()
     private val called = mutableListOf<String>()
+    private val prompts = mutableListOf<String>()
     private var answer: (String) -> LlmResult = { provider -> success(provider, listOf(bug())) }
 
     private fun provider(name: String) =
@@ -50,6 +54,7 @@ class ReviewJobRunnerTest {
             name,
             LlmPort {
                 called += name
+                prompts += it.prompt.user
                 answer(name)
             },
             ProviderBudget(20_000, 6),
@@ -73,8 +78,9 @@ class ReviewJobRunnerTest {
     private fun context(
         settings: ReviewSettings = ReviewSettings(),
         state: PullRequestState = PullRequestState(repoId = 7, number = 3),
+        trigger: ReviewTrigger = ReviewTrigger.OPENED,
     ) = ReviewContext(
-        reviewJob(),
+        reviewJob(trigger = trigger),
         pullRequestDetails(),
         settings,
         emptyList(),
@@ -273,17 +279,77 @@ class ReviewJobRunnerTest {
             .first() shouldBe "old-2"
     }
 
+    @Test
+    fun `reviews only the hunks changed since the last reviewed commit on a new push, and says so`() {
+        github.files = listOf(DiffFile(PATH, FileStatus.MODIFIED, TWO_HUNKS))
+        github.changes = listOf(DiffFile(PATH, FileStatus.MODIFIED, SECOND_HUNK_CHANGED))
+        answer = { provider -> success(provider, listOf(bug(line = 44))) }
+
+        runner().run(incremental()) shouldBe RunStatus.PUBLISHED
+
+        github.calls shouldContain "changesSince:head0...head1"
+        prompts.single() shouldContain "risky()"
+        prompts.single() shouldNotContain "lookup()"
+        github.reviews.single().body shouldContain "- Reviewed: 1 file, changed since head0 (the last reviewed commit)"
+    }
+
+    @Test
+    fun `reviews the whole pull request when GitHub cannot compare the head with the last reviewed commit`() {
+        github.files = listOf(DiffFile(PATH, FileStatus.MODIFIED, TWO_HUNKS))
+        github.changes = null
+        answer = { provider -> success(provider, listOf(bug(line = 44))) }
+
+        runner().run(incremental()) shouldBe RunStatus.PUBLISHED
+
+        github.calls shouldContain "changesSince:head0...head1"
+        prompts.single() shouldContain "lookup()"
+        prompts.single() shouldContain "risky()"
+        github.reviews.single().body shouldNotContain "changed since"
+    }
+
+    @Test
+    fun `reviews the whole pull request without comparing when it is reopened`() {
+        github.files = listOf(DiffFile(PATH, FileStatus.MODIFIED, TWO_HUNKS))
+        github.changes = listOf(DiffFile(PATH, FileStatus.MODIFIED, SECOND_HUNK_CHANGED))
+
+        runner().run(incremental(ReviewTrigger.REOPENED))
+
+        github.calls.none { it.startsWith("changesSince") } shouldBe true
+        prompts.single() shouldContain "lookup()"
+    }
+
+    @Test
+    fun `calls no model when nothing the pull request shows changed since the last review`() {
+        github.files = listOf(DiffFile(PATH, FileStatus.MODIFIED, TWO_HUNKS))
+        // Line 80 was changed, then changed back: the pull request no longer shows it.
+        github.changes = listOf(DiffFile(PATH, FileStatus.MODIFIED, "@@ -80,1 +80,1 @@\n-val e = 2\n+val e = 1"))
+
+        runner().run(incremental()) shouldBe RunStatus.NOTHING_NEW
+
+        called.shouldBeEmpty()
+        github.reviews.shouldBeEmpty()
+        github.checkRunUpdates
+            .single()
+            .second.state shouldBe CheckRunState.Completed(CheckConclusion.SUCCESS)
+        stores.states.getValue(7L to 3).lastReviewedSha shouldBe "head1"
+    }
+
+    private fun incremental(trigger: ReviewTrigger = ReviewTrigger.SYNCHRONIZE) =
+        context(state = PullRequestState(7, 3, lastReviewedSha = "head0"), trigger = trigger)
+
     private fun success(
         provider: String,
         comments: List<ModelComment>,
     ) = LlmResult.Success(ModelReview("Reviewed.", comments), provider, "$provider-model", 100, 20)
 
-    private fun bug() =
-        ModelComment(PATH, null, 11, Severity.MAJOR, Category.BUG, "Crash when b is null", "Explained.", null, 0.9)
+    private fun bug(line: Int = 11) =
+        ModelComment(PATH, null, line, Severity.MAJOR, Category.BUG, "Crash when b is null", "Explained.", null, 0.9)
 
     private companion object {
         const val URL = "https://example.org/firstpass"
         const val PATH = "src/main/kotlin/Lookup.kt"
         const val PATCH = "@@ -10,0 +10,3 @@\n+val a = lookup()\n+val b = a!!\n+val c = b.name"
+        const val TWO_HUNKS = "$PATCH\n@@ -40,1 +43,2 @@\n fun later() {\n+    val d = risky()"
+        const val SECOND_HUNK_CHANGED = "@@ -43,1 +43,2 @@\n fun later() {\n+    val d = risky()"
     }
 }

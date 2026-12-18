@@ -48,12 +48,17 @@ data class SummaryInput(
     val duration: Duration,
     val language: ReviewLanguage,
     val transparencyUrl: String,
+    /** The last reviewed commit, when only the changes since it were reviewed. */
+    val reviewedSince: String? = null,
 )
 
 /** The body of the review: what was found, what was not reviewed and why, and who reviewed. */
 object SummaryFormatter {
     private const val MAX_LISTED_FILES = 20
     private const val MAX_LISTED_FINDINGS = 25
+
+    /** The length of a short commit id, as GitHub shows it. */
+    private const val SHORT_COMMIT = 7
 
     fun summary(input: SummaryInput): String {
         val texts = PublishTexts.of(input.language)
@@ -136,7 +141,7 @@ object SummaryFormatter {
         val reviewed = (input.changedFiles - report.skipped.size - notReviewedWhole - failedPaths).coerceAtLeast(0)
         val lines =
             listOfNotNull(
-                line(texts.reviewed, "${number(reviewed, texts)} ${texts.file.of(reviewed)}", texts),
+                line(texts.reviewed, reviewedFiles(input, reviewed, texts), texts),
                 report.skipped
                     .map { "${code(it.path)} (${texts.skipReason.getValue(it.reason)})" }
                     .listed(texts.skipped, texts),
@@ -151,6 +156,16 @@ object SummaryFormatter {
                 failed.listed(texts.failed, texts),
             )
         return "**${texts.files}**\n\n" + lines.joinToString("\n")
+    }
+
+    /** How many files were reviewed and, when only the changes since the last reviewed commit were, that commit. */
+    private fun reviewedFiles(
+        input: SummaryInput,
+        reviewed: Int,
+        texts: PublishTexts,
+    ): String {
+        val since = input.reviewedSince?.let { texts.changedSince(reviewed, it.take(SHORT_COMMIT)) }.orEmpty()
+        return "${number(reviewed, texts)} ${texts.file.of(reviewed)}$since"
     }
 
     private fun List<String>.listed(

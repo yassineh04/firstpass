@@ -139,14 +139,43 @@ class GitHubRestClient(
             .getAll(
                 "${base(repository)}/pulls/$number/files?per_page=$PAGE_SIZE",
                 tokens.authorization(installationId),
-            ).map {
-                DiffFile(
-                    path = it.text("filename"),
-                    status = STATUSES[it.text("status")] ?: FileStatus.MODIFIED,
-                    patch = it.textOrNull("patch"),
-                    previousPath = it.textOrNull("previous_filename"),
-                )
-            }
+            ).map(::diffFile)
+
+    /**
+     * GitHub's comparison of the two commits. Only `ahead` means that the head comes after the
+     * reviewed commit, so that the diff starts from it. GitHub lists 300 files at most: a list that
+     * long may be incomplete. One commit per page keeps the answer small, as the files of the whole
+     * comparison come with the first page.
+     */
+    override fun changesSince(
+        installationId: Long,
+        repository: RepositoryRef,
+        reviewedSha: String,
+        headSha: String,
+    ): List<DiffFile>? {
+        val commits = COMMIT_ID.matches(reviewedSha) && COMMIT_ID.matches(headSha)
+        val path = "${base(repository)}/compare/$reviewedSha...$headSha?per_page=1"
+        val response = if (commits) http.get(path, tokens.authorization(installationId)) else null
+        val json =
+            response
+                ?.takeUnless { it.status == HTTP_NOT_FOUND || it.status == HTTP_UNPROCESSABLE }
+                ?.let { expect(it, HTTP_OK, "GET compare").json() }
+        val files =
+            json
+                ?.path("files")
+                ?.takeIf { it.isArray }
+                ?.values()
+                ?.map(::diffFile)
+        return files?.takeIf { json.textOrNull("status") == "ahead" && it.size < MAX_COMPARED_FILES }
+    }
+
+    private fun diffFile(json: JsonNode) =
+        DiffFile(
+            path = json.text("filename"),
+            status = STATUSES[json.text("status")] ?: FileStatus.MODIFIED,
+            patch = json.textOrNull("patch"),
+            previousPath = json.textOrNull("previous_filename"),
+        )
 
     /**
      * The event is always COMMENT (ADR 0007). A 422 means GitHub refused the comments: the answer is
@@ -211,18 +240,16 @@ class GitHubRestClient(
         return status + ("output" to mapOf("title" to text.title, "summary" to text.summary.take(MAX_SUMMARY)))
     }
 
-    private fun base(repository: RepositoryRef) = "/repos/${repository.fullName}"
-
-    private fun expect(
-        response: GitHubResponse,
-        status: Int,
-        call: String,
-    ): GitHubResponse = if (response.status == status) response else throw response.failure(call)
-
     private companion object {
         const val PAGE_SIZE = 100
         const val RIGHT = "RIGHT"
         const val HTTP_UNPROCESSABLE = 422
+
+        /** Documented for the comparison of two commits. */
+        const val MAX_COMPARED_FILES = 300
+
+        /** A SHA-1 or SHA-256 commit id, at least as long as a short id. */
+        val COMMIT_ID = Regex("^[0-9a-f]{7,64}$")
 
         /** Documented for check run summaries. */
         const val MAX_SUMMARY = 65_535
@@ -242,6 +269,14 @@ class GitHubRestClient(
             )
     }
 }
+
+private fun base(repository: RepositoryRef) = "/repos/${repository.fullName}"
+
+private fun expect(
+    response: GitHubResponse,
+    status: Int,
+    call: String,
+): GitHubResponse = if (response.status == status) response else throw response.failure(call)
 
 private const val MAX_CONFIG_BYTES = 64 * 1024
 

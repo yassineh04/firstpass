@@ -39,6 +39,8 @@ internal class PublishTexts(
     val othersExplained: (String) -> String,
     val files: String,
     val reviewed: String,
+    /** After the number of files reviewed, when only the changes since the last reviewed commit were: its short id. */
+    val changedSince: (Int, String) -> String,
     val skipped: String,
     val notReviewed: String,
     val partly: String,
@@ -142,6 +144,7 @@ internal class PublishTexts(
                 },
                 files = "Files",
                 reviewed = "Reviewed",
+                changedSince = { _, commit -> ", changed since $commit (the last reviewed commit)" },
                 skipped = "Skipped",
                 notReviewed = "Not reviewed (no batch left for them)",
                 partly = "partly",
@@ -253,6 +256,9 @@ internal class PublishTexts(
                 },
                 files = "Fichiers",
                 reviewed = "Relus",
+                changedSince = { number, commit ->
+                    ", ${if (number == 1) "modifié" else "modifiés"} depuis $commit (le dernier commit relu)"
+                },
                 skipped = "Ignorés",
                 notReviewed = "Non relus (plus de lot disponible)",
                 partly = "en partie",
