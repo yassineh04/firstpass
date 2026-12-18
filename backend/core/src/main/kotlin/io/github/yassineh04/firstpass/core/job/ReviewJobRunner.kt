@@ -28,8 +28,8 @@ import java.time.Clock
 import java.time.Duration
 
 /**
- * Steps 12 to 18 of a review job (design 7.1): the changed files, the review itself, a last check
- * that the head did not move, one COMMENT review, the end of the check run and the records.
+ * The second half of a review job: the changed files, the review itself, a last check that the
+ * head did not move, one COMMENT review, the end of the check run and the records.
  *
  * A later push that finds nothing new publishes no review, only the check run: re-reviewing the
  * whole pull request on each push must not add an empty review each time.
@@ -154,7 +154,7 @@ class ReviewJobRunner(
         return review.findings.isNotEmpty() || (review.available && worthAWord)
     }
 
-    /** Success without any finding, neutral otherwise; never failure (FR-13). */
+    /** Success without any finding, neutral otherwise; never failure. */
     private fun conclude(
         context: ReviewContext,
         review: Review,
@@ -253,7 +253,7 @@ class ReviewJobRunner(
     }
 
     private companion object {
-        /** The design keeps at most 500 fingerprints per pull request, the most recent ones. */
+        /** At most 500 fingerprints are kept per pull request, the most recent ones. */
         const val MAX_FINGERPRINTS = 500
     }
 }

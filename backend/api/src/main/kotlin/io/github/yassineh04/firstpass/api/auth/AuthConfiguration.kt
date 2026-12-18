@@ -19,9 +19,9 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * The sign-in of design 9: core's SignInService with its adapters, and the session tokens. The
- * settings are loaded once, when a request first needs them: in Lambda, after SnapStart's restore,
- * so that no secret is kept in a snapshot (ADR 0020).
+ * The sign-in with GitHub (ADR 0005 and 0006): core's SignInService with its adapters, and the
+ * session tokens. The settings are loaded once, when a request first needs them: in Lambda, after
+ * SnapStart's restore, so that no secret is kept in a snapshot (ADR 0020).
  */
 @Configuration
 class AuthConfiguration(

@@ -5,7 +5,7 @@ const KNOWN_CODES = [
   'denied',
   'missing_code',
   'github_unavailable',
-  // Problem Details codes of the API (design 9).
+  // Problem Details codes of the API.
   'invalid_exchange_code',
   'unauthenticated',
   'forbidden',

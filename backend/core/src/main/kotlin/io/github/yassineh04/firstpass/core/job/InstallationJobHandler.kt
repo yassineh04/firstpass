@@ -7,9 +7,9 @@ import io.github.yassineh04.firstpass.core.webhook.InstallationChange
 import io.github.yassineh04.firstpass.core.webhook.Job
 
 /**
- * Keeps installations and their repositories up to date (FR-01 to FR-03): a new public repository
- * is reviewed at once, a private one only after an admin's consent, and an uninstalled app or a
- * removed repository leaves no data behind (FR-02). Every change can be replayed safely.
+ * Keeps installations and their repositories up to date: a new public repository is reviewed at
+ * once, a private one only after an admin's consent, and an uninstalled app or a removed
+ * repository leaves no data behind. Every change can be replayed safely.
  */
 class InstallationJobHandler(
     private val installations: InstallationStore,

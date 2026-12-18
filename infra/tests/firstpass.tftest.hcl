@@ -290,7 +290,7 @@ run "roles_allow_only_what_each_function_does" {
       for policy in [aws_iam_role_policy.worker.policy, aws_iam_role_policy.api.policy] :
       !contains(flatten([for s in jsondecode(policy).Statement : s.Action]), "dynamodb:Scan")
     ])
-    error_message = "No role may scan the table (design 8: no Scan)."
+    error_message = "No role may scan the table."
   }
 
   assert {

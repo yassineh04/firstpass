@@ -1,4 +1,4 @@
-# The single table of FirstPass (design 8, ADR 0004), defined like TableSetup in the persistence
+# The single table of FirstPass (ADR 0004), defined like TableSetup in the persistence
 # module: provisioned mode with 5 + 5 read units and 5 + 5 write units, the always-free allowance.
 resource "aws_dynamodb_table" "firstpass" {
   #checkov:skip=CKV_AWS_28:Point-in-time recovery is billed; the data can be rebuilt from GitHub.

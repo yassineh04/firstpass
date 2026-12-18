@@ -27,7 +27,7 @@ class UserAuthCredentials(
 }
 
 /**
- * The sign-in calls of design 9, made for the user: GitHub's authorization page, the code
+ * The sign-in calls (ADR 0005), made for the user: GitHub's authorization page, the code
  * exchange, then the REST API with the user's token (checked in GitHub's docs on 2026-12-11).
  * The token exchange is never retried: a code can be traded only once. [credentials] are read
  * when a call needs them: in Lambda, they come from SSM Parameter Store on first use.

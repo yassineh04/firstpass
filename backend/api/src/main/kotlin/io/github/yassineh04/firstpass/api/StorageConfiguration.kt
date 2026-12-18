@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Lazy
 import java.time.Clock
 
-/** The stores of the API, all on the single FirstPass table (design 8). */
+/** The stores of the API, all on the single FirstPass table (ADR 0004). */
 @Configuration
 class StorageConfiguration(
     private val properties: ApiProperties,

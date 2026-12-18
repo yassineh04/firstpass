@@ -20,7 +20,7 @@ import java.time.Instant
 /**
  * Review runs (`REPO#{repoId}`, `RUN#{receivedAt}#{runId}`, also indexed by GSI1 under
  * `PR#{repoId}#{number}`), their findings (`RUN#{runId}`, `FINDING#{index}`) and a pointer from
- * the run id to the run (`RUN#{runId}`, `META`), kept 180 days (design 8, access patterns 5 to 7).
+ * the run id to the run (`RUN#{runId}`, `META`), kept 180 days.
  * A replayed job has the same keys and overwrites its run. A run past its expiry is never read,
  * even before DynamoDB's TTL deletes it.
  */
@@ -44,7 +44,7 @@ class DynamoReviewRunStore(
         table.writeAll(items = runItems + findings.map { findingItem(it, expiresAt) }, deletions = stale)
     }
 
-    /** Access pattern 5: newest first, in pages; the cursor is the run where the last page stopped. */
+    /** Newest first, in pages; the cursor is the run where the last page stopped. */
     override fun runs(
         repoId: Long,
         after: RunCursor?,
@@ -68,7 +68,7 @@ class DynamoReviewRunStore(
         return run?.takeUnless { it.isExpired(clock.instant()) }?.let(::runOf)
     }
 
-    /** Access pattern 7. */
+    /** The findings of the run [runId]. */
     override fun findings(runId: String): List<FindingRecord> =
         table.query(Keys.run(runId), Keys.FINDING_PREFIX).map(::findingOf)
 

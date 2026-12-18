@@ -8,7 +8,7 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 /**
- * The daily counters (design 7.9 and 8, access pattern 9): one item per installation, per
+ * The daily counters of the quotas: one item per installation, per
  * provider (`USAGE#PROVIDER#{name}`) and for everyone (`USAGE#GLOBAL`), under `DAY#{yyyy-mm-dd}`,
  * kept 35 days. Every change is a single atomic UpdateItem with ADD, so that two jobs running at
  * once can never both take the last review of the day.

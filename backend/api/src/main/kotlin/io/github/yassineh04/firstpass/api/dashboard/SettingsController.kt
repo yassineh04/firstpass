@@ -141,7 +141,7 @@ data class SettingErrorView(
 )
 
 /**
- * The settings of a repository (design 9, FR-22, ADR 0017): anyone who sees the repository reads
+ * The settings of a repository (ADR 0017): anyone who sees the repository reads
  * them, only its admin replaces them. A save uses the keys and values of `.firstpass.yml`.
  */
 @RestController

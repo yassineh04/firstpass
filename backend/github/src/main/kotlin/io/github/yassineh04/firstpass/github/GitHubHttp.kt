@@ -64,9 +64,9 @@ internal class GitHubResponse(
 }
 
 /**
- * The REST API over the JDK HTTP client, with the headers GitHub asks for and the retries of design
- * section 11: up to 3 attempts on server errors, network errors and rate limits, following
- * `retry-after` and `x-ratelimit-reset`, or waiting a minute for a secondary limit without them.
+ * The REST API over the JDK HTTP client, with the headers GitHub asks for and its retries: up to 3
+ * attempts on server errors, network errors and rate limits, following `retry-after` and
+ * `x-ratelimit-reset`, or waiting a minute for a secondary limit without them.
  * A wait longer than [MAX_WAIT] is not worth it: the call fails and the job is retried later.
  */
 class GitHubHttp(

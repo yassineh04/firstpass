@@ -10,8 +10,8 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue
 import java.time.Instant
 
 /**
- * The sign-in records (design 8): pending sign-ins (`OAUTH#{state}`), exchange codes
- * (`EXCHANGE#{code}`) and sessions (`SESSION#{id}`, access pattern 11), each under `META`. Each
+ * The sign-in records: pending sign-ins (`OAUTH#{state}`), exchange codes (`EXCHANGE#{code}`)
+ * and sessions (`SESSION#{id}`), each under `META`. Each
  * one has an `expiresAt` for TTL; core rejects expired records, as TTL deletes them late. A state
  * and an exchange code are taken in one DeleteItem, so that each is used once.
  */

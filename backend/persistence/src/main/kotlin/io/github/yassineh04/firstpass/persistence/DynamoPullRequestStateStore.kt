@@ -6,7 +6,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
 
-/** The state of each pull request (`REPO#{repoId}`, `PR#{number}`), design 8, access pattern 4. */
+/** The state of each pull request (`REPO#{repoId}`, `PR#{number}`). */
 class DynamoPullRequestStateStore(
     private val table: FirstPassTable,
     private val clock: Clock,

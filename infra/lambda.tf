@@ -9,14 +9,14 @@ locals {
 
 resource "aws_cloudwatch_log_group" "webhook" {
   #checkov:skip=CKV_AWS_158:A customer managed KMS key costs 1 USD a month; CloudWatch encrypts logs by default.
-  #checkov:skip=CKV_AWS_338:Logs are kept 7 days on purpose, within the free allowance (design 11).
+  #checkov:skip=CKV_AWS_338:Logs are kept 7 days on purpose, within the free allowance.
   name              = "/aws/lambda/${local.name}-webhook"
   retention_in_days = local.log_retention_days
 }
 
 resource "aws_cloudwatch_log_group" "worker" {
   #checkov:skip=CKV_AWS_158:A customer managed KMS key costs 1 USD a month; CloudWatch encrypts logs by default.
-  #checkov:skip=CKV_AWS_338:Logs are kept 7 days on purpose, within the free allowance (design 11).
+  #checkov:skip=CKV_AWS_338:Logs are kept 7 days on purpose, within the free allowance.
   name              = "/aws/lambda/${local.name}-worker"
   retention_in_days = local.log_retention_days
 }

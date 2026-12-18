@@ -12,7 +12,7 @@ fun interface WebhookEventParser {
     ): ParsedWebhook
 }
 
-/** Remembers deliveries already received (design 7.1, step 4). */
+/** Remembers deliveries already received, so that a redelivered webhook is handled once. */
 interface DeliveryStore {
     /** Records [deliveryId]; false when it was already recorded, so the delivery is a duplicate. */
     fun markReceived(
@@ -56,7 +56,7 @@ enum class WebhookOutcome(
     FAILED(HTTP_INTERNAL_ERROR),
 }
 
-/** Decides which events become jobs (design 7.1, steps 3 and 5). */
+/** Decides which events become jobs. */
 object WebhookRouter {
     private val REVIEW_TRIGGERS =
         mapOf(
@@ -176,7 +176,7 @@ object WebhookRouter {
 }
 
 /**
- * Receives one webhook delivery (design 7.1, steps 2 to 5, and FR-04 to FR-06): checks the
+ * Receives one webhook delivery (ADR 0001 and 0002): checks the
  * signature, ignores events FirstPass does not handle, drops duplicates and hands the job to the
  * worker, without any call to GitHub or to a model.
  */

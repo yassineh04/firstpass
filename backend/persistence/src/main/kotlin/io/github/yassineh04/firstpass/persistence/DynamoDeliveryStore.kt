@@ -4,7 +4,7 @@ import io.github.yassineh04.firstpass.core.webhook.DeliveryStore
 import java.time.Duration
 import java.time.Instant
 
-/** The webhook deliveries already received, kept 3 days (design 8, access pattern 8). */
+/** The webhook deliveries already received, kept 3 days. */
 class DynamoDeliveryStore(
     private val table: FirstPassTable,
 ) : DeliveryStore {

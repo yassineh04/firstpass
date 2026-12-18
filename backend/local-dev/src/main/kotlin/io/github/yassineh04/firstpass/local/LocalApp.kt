@@ -10,7 +10,7 @@ import java.time.Clock
 import java.time.Duration
 
 /**
- * FirstPass on this machine (design 13): the webhook intake and the review worker of production,
+ * FirstPass on this machine (ADR 0016): the webhook intake and the review worker of production,
  * wired to DynamoDB Local, with a local server instead of the function URL and an in-memory queue
  * instead of SQS.
  */

@@ -8,8 +8,7 @@ import io.github.yassineh04.firstpass.core.webhook.RepositoryRef
 
 /**
  * Installations (`INST#{id}`, `META`) and their repositories (`INST#{id}`, `REPO#{repoId}`, also
- * indexed by GSI1 under `REPO#{repoId}`), design 8, access patterns 1 and 2. The review worker and
- * the dashboard share it.
+ * indexed by GSI1 under `REPO#{repoId}`). The review worker and the dashboard share it.
  */
 class DynamoInstallationStore(
     private val table: FirstPassTable,

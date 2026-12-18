@@ -12,7 +12,7 @@ import io.github.yassineh04.firstpass.core.store.SavedSettings
 import java.time.Clock
 import java.time.temporal.ChronoUnit
 
-/** What the dashboard reads and saves about the settings of a repository (design 8, access pattern 3). */
+/** What the dashboard reads and saves about the settings of a repository. */
 interface SettingsEditorStore {
     /** The settings an admin saved in the dashboard; null when there are none. */
     fun saved(repoId: Long): SavedSettings?
@@ -45,7 +45,7 @@ sealed interface SettingsChange {
     /** The user cannot see the repository, or FirstPass does not know it: the answer hides which. */
     data object NotFound : SettingsChange
 
-    /** The user sees the repository but is not its admin (FR-22). */
+    /** The user sees the repository but is not its admin. */
     data object Forbidden : SettingsChange
 
     /** At least one setting is wrong: nothing is saved. */
@@ -55,7 +55,7 @@ sealed interface SettingsChange {
 }
 
 /**
- * The settings page of the dashboard (design 9, FR-22): anyone who sees a repository sees its
+ * The settings page of the dashboard (ADR 0017): anyone who sees a repository sees its
  * settings; only its admin changes them. The file of the repository still wins over what the
  * dashboard saves, and the page says so setting by setting.
  */

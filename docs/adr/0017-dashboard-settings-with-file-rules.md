@@ -5,7 +5,7 @@
 
 ## Context
 
-Admins can change the settings of a repository in the dashboard (FR-17). The `.firstpass.yml` file on the base branch still wins over them (ADR 0008). The settings page must therefore show the value used for each setting and where it comes from: the default, the dashboard or the file.
+Admins can change the settings of a repository in the dashboard. The `.firstpass.yml` file on the base branch still wins over them (ADR 0008). The settings page must therefore show the value used for each setting and where it comes from: the default, the dashboard or the file.
 
 Two questions follow.
 

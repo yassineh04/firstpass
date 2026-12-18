@@ -13,7 +13,7 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * The webhook Lambda behind its function URL (design 7.1, steps 1 to 5; ADR 0001). POST is a
+ * The webhook Lambda behind its function URL (ADR 0001). POST is a
  * GitHub delivery, given to the intake as received; GET answers "ok" for the smoke test of each
  * deployment. Handler: `io.github.yassineh04.firstpass.webhook.WebhookFunction`.
  */

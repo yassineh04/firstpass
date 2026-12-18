@@ -1,4 +1,4 @@
-# The two alarms of design 11, among the 10 alarms CloudWatch offers for free. Their notification
+# Two alarms, among the 10 alarms CloudWatch offers for free. Their notification
 # (SNS or a scheduled GitHub Actions workflow) is chosen once the account's Free Tier page is checked.
 
 # A job failed three times and was moved aside: someone must look at it.

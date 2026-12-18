@@ -3,7 +3,7 @@ package io.github.yassineh04.firstpass.core.auth
 import java.security.SecureRandom
 import java.util.Base64
 
-/** The GitHub calls of the sign-in, made with the user's own token (design 9, ADR 0005). */
+/** The GitHub calls of the sign-in, made with the user's own token (ADR 0005). */
 interface GitHubUserPort {
     /** The GitHub page where the user authorizes the app, with the state and the PKCE challenge. */
     fun authorizeUrl(

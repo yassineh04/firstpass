@@ -3,7 +3,7 @@ package io.github.yassineh04.firstpass.core.auth
 import io.github.yassineh04.firstpass.core.webhook.RepositoryRef
 import java.time.Instant
 
-/** What a signed-in user may do on a repository, from the strongest to the weakest (design 9). */
+/** What a signed-in user may do on a repository, from the strongest to the weakest. */
 enum class RepoPermission {
     ADMIN,
     WRITE,
@@ -62,7 +62,7 @@ class UserToken(
 }
 
 /**
- * A signed-in user (design 8, entity Session): who they are, the installations they can reach and
+ * A signed-in user: who they are, the installations they can reach and
  * their permission on each repository, computed at sign-in. Its [id] is the `jti` of the session JWT.
  */
 data class Session(
@@ -73,7 +73,7 @@ data class Session(
     val expiresAt: Instant,
 )
 
-/** A sign-in started on GitHub and not finished yet (design 8, entity OAuth state). */
+/** A sign-in started on GitHub and not finished yet. */
 data class PendingSignIn(
     val state: String,
     /** The PKCE secret, kept on the server; only its SHA-256 hash goes to GitHub. */
@@ -82,7 +82,7 @@ data class PendingSignIn(
     val expiresAt: Instant,
 )
 
-/** The one-time code the dashboard trades for its session JWT (design 8, entity Exchange code). */
+/** The one-time code the dashboard trades for its session JWT. */
 data class ExchangeCode(
     val code: String,
     val sessionId: String,

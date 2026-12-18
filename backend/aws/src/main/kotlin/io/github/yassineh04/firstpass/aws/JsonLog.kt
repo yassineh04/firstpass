@@ -6,7 +6,7 @@ import java.time.Clock
 
 /**
  * Logs one JSON object per line on standard output, which CloudWatch Logs keeps and Logs Insights
- * reads field by field (design 11). Callers pass identifiers only: never code, a secret or a token.
+ * reads field by field (ADR 0015). Callers pass identifiers only: never code, a secret or a token.
  */
 class JsonLog(
     private val out: PrintStream = System.out,

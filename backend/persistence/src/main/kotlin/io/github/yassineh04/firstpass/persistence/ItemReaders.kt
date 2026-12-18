@@ -29,6 +29,6 @@ internal fun Item.stringSet(name: String): Set<String> =
 
 internal fun Item.stringList(name: String): List<String>? = this[name]?.takeIf { it.hasL() }?.l()?.map { it.s() }
 
-/** TTL deletes items days late (design 8): an item past its expiry counts as gone. */
+/** TTL deletes items days late: an item past its expiry counts as gone. */
 internal fun Item.isExpired(now: Instant): Boolean =
     this[Attr.EXPIRES_AT]?.n()?.toLong()?.let { it < now.epochSecond } ?: false

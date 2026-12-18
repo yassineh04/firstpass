@@ -21,7 +21,7 @@ internal class Published(
     val accepted: Boolean,
 )
 
-/** Step 17: one COMMENT review on the reviewed head, with the summary and the inline comments. */
+/** One COMMENT review on the reviewed head, with the summary and the inline comments (ADR 0007). */
 internal class ReviewPublisher(
     private val github: GitHubPort,
     private val clock: Clock,

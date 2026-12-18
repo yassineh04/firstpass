@@ -24,7 +24,7 @@ class TableSetupTest {
     }
 
     @Test
-    fun `creates the table of the design on DynamoDB Local, once, with TTL on expiresAt`() {
+    fun `creates the table on DynamoDB Local, once, with TTL on expiresAt`() {
         val name = "firstpass-setup-${UUID.randomUUID()}"
         val client = DynamoLocal.client
 

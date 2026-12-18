@@ -63,7 +63,7 @@ function skipToContent() {
       </div>
     </footer>
 
-    <!-- Page changes are read here by screen readers (design 12). -->
+    <!-- Page changes are read here by screen readers. -->
     <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ message }}</div>
   </div>
 </template>

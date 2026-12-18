@@ -48,7 +48,7 @@ data class RunPage(
     val next: RunCursor?,
 )
 
-/** The review runs the dashboard reads (design 8, access patterns 5 and 7). Expired runs are never returned. */
+/** The review runs the dashboard reads. Expired runs are never returned. */
 interface ReviewHistoryStore {
     /**
      * At most [limit] runs of [repoId], newest first, starting after [after]. A full page may have
@@ -103,7 +103,7 @@ sealed interface HistoryPage {
 }
 
 /**
- * The review history of the dashboard (design 9, FR-23): anyone who sees a repository sees its
+ * The review history of the dashboard: anyone who sees a repository sees its
  * reviews, newest first, a page at a time, and the detail of each one with links to GitHub.
  */
 class ReviewHistoryService(
