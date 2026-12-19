@@ -78,9 +78,22 @@ class WorkerFunction(
         private fun fields(job: Job): Map<String, Any?> {
             val kind =
                 when (job) {
-                    is Job.Review -> pullRequest("review", job.repository.fullName, job.pullRequest)
-                    is Job.PullRequestClosed -> pullRequest("pr_closed", job.repository.fullName, job.pullRequest)
-                    is Job.Installation -> mapOf("job" to "installation", "change" to job.change.name)
+                    is Job.Review -> {
+                        pullRequest("review", job.repository.fullName, job.pullRequest)
+                    }
+
+                    is Job.PullRequestClosed -> {
+                        pullRequest("pr_closed", job.repository.fullName, job.pullRequest)
+                    }
+
+                    is Job.Command -> {
+                        pullRequest("command", job.repository.fullName, job.pullRequest) +
+                            mapOf("command" to job.command.name)
+                    }
+
+                    is Job.Installation -> {
+                        mapOf("job" to "installation", "change" to job.change.name)
+                    }
                 }
             return mapOf("deliveryId" to job.deliveryId, "installationId" to job.installationId) + kind
         }

@@ -58,9 +58,21 @@ internal class LocalQueue(
         fun describe(job: Job): String {
             val what =
                 when (job) {
-                    is Job.Review -> "review of ${job.repository.fullName}#${job.pullRequest} at ${short(job.headSha)}"
-                    is Job.PullRequestClosed -> "closing of ${job.repository.fullName}#${job.pullRequest}"
-                    is Job.Installation -> "installation ${job.installationId} ${job.change}"
+                    is Job.Review -> {
+                        "review of ${job.repository.fullName}#${job.pullRequest} at ${short(job.headSha)}"
+                    }
+
+                    is Job.PullRequestClosed -> {
+                        "closing of ${job.repository.fullName}#${job.pullRequest}"
+                    }
+
+                    is Job.Command -> {
+                        "${job.command.name.lowercase()} command on ${job.repository.fullName}#${job.pullRequest}"
+                    }
+
+                    is Job.Installation -> {
+                        "installation ${job.installationId} ${job.change}"
+                    }
                 }
             return "delivery ${job.deliveryId}, $what"
         }

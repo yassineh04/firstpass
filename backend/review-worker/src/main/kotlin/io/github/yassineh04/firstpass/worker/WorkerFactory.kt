@@ -1,5 +1,6 @@
 package io.github.yassineh04.firstpass.worker
 
+import io.github.yassineh04.firstpass.core.job.CommandJobHandler
 import io.github.yassineh04.firstpass.core.job.InstallationJobHandler
 import io.github.yassineh04.firstpass.core.job.JobHandler
 import io.github.yassineh04.firstpass.core.job.PullRequestClosedHandler
@@ -86,9 +87,10 @@ object WorkerFactory {
         val usage = DynamoUsageStore(table, reviewers.map { it.name })
         val quota = QuotaPolicy(QuotaLimits(), clock)
         val transparency = optional("FIRSTPASS_TRANSPARENCY_URL") ?: DEFAULT_TRANSPARENCY_URL
+        val settingsStore = DynamoSettingsStore(table)
         val reviews =
             ReviewJobHandler(
-                ReviewJobPreparer(github, installations, states, DynamoSettingsStore(table), usage, quota, clock),
+                ReviewJobPreparer(github, installations, states, settingsStore, usage, quota, clock),
                 ReviewJobRunner(
                     github,
                     reviewers,
@@ -101,8 +103,9 @@ object WorkerFactory {
                 ),
             )
         val installationJobs = InstallationJobHandler(installations)
+        val commands = CommandJobHandler(github, installations, states, settingsStore, reviews, transparency)
         return Worker(
-            jobs = JobHandler(reviews, installationJobs, PullRequestClosedHandler(states)),
+            jobs = JobHandler(reviews, installationJobs, PullRequestClosedHandler(states), commands),
             apps = GitHubAppClient(http, credentials, tokens, clock),
             installations = installationJobs,
         )

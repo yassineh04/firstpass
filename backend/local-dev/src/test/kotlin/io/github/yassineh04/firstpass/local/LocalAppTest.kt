@@ -2,6 +2,7 @@ package io.github.yassineh04.firstpass.local
 
 import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
+import com.github.tomakehurst.wiremock.client.WireMock.containing
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
 import com.github.tomakehurst.wiremock.client.WireMock.get
 import com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath
@@ -19,6 +20,7 @@ import io.github.yassineh04.firstpass.core.webhook.WebhookSignature
 import io.github.yassineh04.firstpass.llm.FakeLlmClient
 import io.github.yassineh04.firstpass.persistence.DynamoInstallationStore
 import io.github.yassineh04.firstpass.persistence.DynamoLocal
+import io.github.yassineh04.firstpass.persistence.DynamoPullRequestStateStore
 import io.github.yassineh04.firstpass.persistence.FirstPassTable
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -36,6 +38,7 @@ import java.net.http.HttpResponse
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.KeyPairGenerator
+import java.time.Clock
 import java.time.Duration
 import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
@@ -133,6 +136,29 @@ class LocalAppTest {
     }
 
     @Test
+    fun `pauses a pull request when someone who can push writes the command, and says so on it`() {
+        val comment =
+            """
+            {"action": "created", "installation": {"id": 42},
+            "repository": {"id": 7, "full_name": "octo/sandbox", "private": false},
+            "issue": {"number": 3, "pull_request": {"url": "https://example.org/pulls/3"}},
+            "comment": {"body": "/firstpass pause", "user": {"login": "octocat", "type": "User"}}}
+            """.trimIndent().toByteArray()
+        val signature = WebhookSignature.header(WebhookSecret(SECRET), comment)
+
+        send(comment, signature, event = "issue_comment", delivery = "delivery-local-2").statusCode() shouldBe 202
+        app.awaitIdle(Duration.ofSeconds(30))
+
+        github.verify(
+            postRequestedFor(urlEqualTo("/repos/octo/sandbox/issues/3/comments"))
+                .withRequestBody(matchingJsonPath("$.body", containing("will not review new pushes"))),
+        )
+        val states = DynamoPullRequestStateStore(FirstPassTable(DynamoLocal.client, table), Clock.systemUTC())
+        states.state(7, 3).shouldNotBeNull().paused shouldBe true
+        logs.joinToString("\n") shouldContain "pause command on octo/sandbox#3: CommandHandled(command=PAUSE"
+    }
+
+    @Test
     fun `refuses a webhook whose signature does not match, and says why smee can cause it`() {
         send(payload, "sha256=" + "0".repeat(64)).statusCode() shouldBe 401
         send(payload, WebhookSignature.header(WebhookSecret(SECRET), payload)).statusCode() shouldBe 202
@@ -153,12 +179,14 @@ class LocalAppTest {
     private fun send(
         body: ByteArray,
         signature: String,
+        event: String = "pull_request",
+        delivery: String = "delivery-local-1",
     ): HttpResponse<String> {
         val request =
             HttpRequest
                 .newBuilder(URI.create("http://127.0.0.1:${app.port}/webhook"))
-                .header("X-GitHub-Event", "pull_request")
-                .header("X-GitHub-Delivery", "delivery-local-1")
+                .header("X-GitHub-Event", event)
+                .header("X-GitHub-Delivery", delivery)
                 .header("X-Hub-Signature-256", signature)
                 .POST(HttpRequest.BodyPublishers.ofByteArray(body))
                 .build()
@@ -216,6 +244,10 @@ class LocalAppTest {
         github.stubFor(get(urlPathEqualTo("$repo/pulls/3/files")).willReturn(json(files)))
         github.stubFor(post("$repo/pulls/3/reviews").willReturn(json("""{"id": 1}""")))
         github.stubFor(patch(urlEqualTo("$repo/check-runs/100")).willReturn(json("""{"id": 100}""")))
+        github.stubFor(
+            get("$repo/collaborators/octocat/permission").willReturn(json("""{"permission": "write"}""")),
+        )
+        github.stubFor(post("$repo/issues/3/comments").willReturn(json("""{"id": 5}""", 201)))
     }
 
     private companion object {

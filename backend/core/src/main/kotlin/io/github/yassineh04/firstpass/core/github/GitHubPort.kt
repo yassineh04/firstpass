@@ -66,6 +66,13 @@ interface GitHubPort {
         text: CheckRunText,
     ): Long
 
+    /** Whether the GitHub user [login] may push to the repository: admin, maintain or write. */
+    fun canPush(
+        installationId: Long,
+        repository: RepositoryRef,
+        login: String,
+    ): Boolean
+
     /** A plain comment on the pull request conversation, for notices. */
     fun postComment(
         installationId: Long,

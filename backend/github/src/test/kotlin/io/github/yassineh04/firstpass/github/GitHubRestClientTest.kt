@@ -197,6 +197,51 @@ class GitHubRestClientTest {
     }
 
     @Test
+    fun `lets those who can push run commands, as GitHub counts maintain as write and triage as read`() {
+        val cases =
+            listOf(
+                "admin" to "admin",
+                "write" to "maintain",
+                "write" to "write",
+                "read" to "triage",
+                "read" to "read",
+                "none" to "none",
+            )
+        for ((permission, role) in cases) {
+            server.stubFor(
+                get(PERMISSION).willReturn(
+                    aResponse().withBody(
+                        """{"permission": "$permission", "role_name": "$role", "user": {"login": "octocat"}}""",
+                    ),
+                ),
+            )
+
+            client.canPush(42, sandbox, "octocat") shouldBe (permission == "admin" || permission == "write")
+        }
+        server.verify(getRequestedFor(urlEqualTo(PERMISSION)).withHeader("Authorization", equalTo("Bearer ghs_test")))
+    }
+
+    @Test
+    fun `does not let someone GitHub does not know run commands, and fails on any other error`() {
+        server.stubFor(get(PERMISSION).willReturn(aResponse().withStatus(404).withBody("""{"message": "Not Found"}""")))
+
+        client.canPush(42, sandbox, "octocat") shouldBe false
+
+        server.stubFor(get(PERMISSION).willReturn(aResponse().withStatus(500)))
+
+        shouldThrow<GitHubApiException> { client.canPush(42, sandbox, "octocat") }
+    }
+
+    @Test
+    fun `never puts anything but a login in the permission path`() {
+        for (login in listOf("../../x", "octo/cat", "octo?cat", "", "-octocat")) {
+            client.canPush(42, sandbox, login) shouldBe false
+        }
+
+        server.verify(0, getRequestedFor(urlPathMatching("/repos/octo/sandbox/collaborators/.*")))
+    }
+
+    @Test
     fun `reads the settings file of the base branch, or nothing when there is none`() {
         val yaml = Base64.getMimeEncoder().encodeToString("language: fr\n".toByteArray())
         server.stubFor(
@@ -375,5 +420,6 @@ class GitHubRestClientTest {
 
     private companion object {
         const val COMPARE = "/repos/octo/sandbox/compare/abc1234...def5678?per_page=1"
+        const val PERMISSION = "/repos/octo/sandbox/collaborators/octocat/permission"
     }
 }

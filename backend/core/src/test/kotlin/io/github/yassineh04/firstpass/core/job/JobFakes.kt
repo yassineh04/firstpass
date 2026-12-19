@@ -21,6 +21,7 @@ import io.github.yassineh04.firstpass.core.store.ReviewRunRecord
 import io.github.yassineh04.firstpass.core.store.ReviewRunStore
 import io.github.yassineh04.firstpass.core.store.UsageStore
 import io.github.yassineh04.firstpass.core.webhook.Job
+import io.github.yassineh04.firstpass.core.webhook.PullRequestCommand
 import io.github.yassineh04.firstpass.core.webhook.RepositoryRef
 import io.github.yassineh04.firstpass.core.webhook.ReviewTrigger
 import java.time.Instant
@@ -29,6 +30,11 @@ internal val SANDBOX = RepositoryRef(id = 7, fullName = "octo/sandbox", private 
 
 /** When GitHub's webhook for the test jobs arrived: a little before the jobs run. */
 internal val RECEIVED_AT: Instant = Instant.parse("2026-11-08T09:59:58.250Z")
+
+internal fun commandJob(
+    command: PullRequestCommand,
+    author: String = "octocat",
+) = Job.Command("delivery-9", RECEIVED_AT, installationId = 42, SANDBOX, pullRequest = 3, command, author)
 
 internal fun reviewJob(
     headSha: String = "head1",
@@ -129,6 +135,15 @@ internal class FakeGitHub : GitHubPort {
         repository: RepositoryRef,
         number: Int,
     ): List<DiffFile> = files.also { calls += "pullRequestFiles" }
+
+    /** The GitHub users who may push to the repository. */
+    var pushers = setOf("octocat")
+
+    override fun canPush(
+        installationId: Long,
+        repository: RepositoryRef,
+        login: String,
+    ): Boolean = (login in pushers).also { calls += "canPush:$login" }
 
     /** What GitHub answers to a comparison with the last reviewed commit; null when it cannot compare. */
     var changes: List<DiffFile>? = null

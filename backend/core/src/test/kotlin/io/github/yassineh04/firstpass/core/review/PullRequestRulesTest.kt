@@ -41,6 +41,17 @@ class PullRequestRulesTest {
     }
 
     @Test
+    fun `reviews a draft or a bot's pull request on demand, but not when reviews are off or above the limit`() {
+        val draftByBot = ordinary.copy(draft = true, authorLogin = "dependabot[bot]", authorType = "Bot")
+
+        PullRequestRules.check(draftByBot, ReviewSettings(), onDemand = true) shouldBe RuleDecision.Review
+        PullRequestRules.check(draftByBot, ReviewSettings(enabled = false), onDemand = true) shouldBe
+            RuleDecision.Skip(SilentSkip.DISABLED)
+        PullRequestRules.check(draftByBot.copy(additions = 2000), ReviewSettings(), onDemand = true) shouldBe
+            RuleDecision.TooLarge(changedLines = 2005, limit = 1500)
+    }
+
+    @Test
     fun `checks in order off, draft, bot, size, so that a large draft gets no comment before it is ready`() {
         val everything =
             PullRequestFacts(
