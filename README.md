@@ -28,6 +28,19 @@ flowchart LR
 2. The worker fetches the diff, filters files, redacts secrets and sends annotated hunks to the LLM in batches. On a later push, it sends only the hunks that changed since the last reviewed commit ([ADR 0021](docs/adr/0021-incremental-review-of-pull-request-hunks.md)).
 3. Only schema-valid findings that land on real diff lines are posted, as a single `COMMENT` review.
 
+### Commands
+
+Anyone who can push to the repository can write one of these at the start of a comment on a pull request ([ADR 0022](docs/adr/0022-pull-request-commands.md)):
+
+| Command | What it does |
+| --- | --- |
+| `/firstpass review` | Reviews the whole pull request now, even when it is paused, a draft, or already reviewed. The check run shows that the review started. |
+| `/firstpass pause` | Stops reviewing new pushes to the pull request. |
+| `/firstpass resume` | Reviews new pushes again. |
+| `/firstpass help` | Lists the commands. |
+
+FirstPass answers `pause`, `resume` and `help` with a comment. It ignores edited comments, comments by bots or by people who cannot push, and closed pull requests, without a reply.
+
 ## Principles
 
 - **Comment-only.** Reviews are always of type `COMMENT`. Never `APPROVE`, `REQUEST_CHANGES`, push, merge or thread resolution.
