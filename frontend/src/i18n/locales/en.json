@@ -108,7 +108,8 @@
           "commentOnly": "FirstPass only posts comments. It never approves, requests changes, pushes, merges or resolves a conversation.",
           "suggestions": "A suggested fix is applied only when a person chooses to commit it.",
           "signed": "Each comment says it comes from FirstPass (AI) and names the model that wrote it.",
-          "settings": "An admin can turn FirstPass off for a repository at any time, or adjust it with a .firstpass.yml file."
+          "settings": "An admin can turn FirstPass off for a repository at any time, or adjust it with a .firstpass.yml file.",
+          "commands": "Anyone who can push to the repository can steer FirstPass from a comment on a pull request: /firstpass pause stops its reviews, /firstpass resume restarts them, /firstpass review asks for a new full review, and /firstpass help lists these commands."
         }
       }
     },
@@ -313,7 +314,8 @@
     "OPENED": "Pull request opened",
     "REOPENED": "Pull request reopened",
     "READY_FOR_REVIEW": "Ready for review",
-    "SYNCHRONIZE": "New commits"
+    "SYNCHRONIZE": "New commits",
+    "COMMAND": "/firstpass review command"
   },
   "settingSource": {
     "DEFAULT": "Default",

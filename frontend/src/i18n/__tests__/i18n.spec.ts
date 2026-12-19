@@ -1,10 +1,28 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type { Review } from '@/api/types'
 import { detectInitialLocale, LOCALE_STORAGE_KEY, readSavedLocale } from '@/i18n'
 import en from '@/i18n/locales/en.json'
 import fr from '@/i18n/locales/fr.json'
 
 type Messages = { [key: string]: string | Messages }
+
+/** Every value the API can send: type-checking fails when the contract adds one that is not listed. */
+const reviewStatuses: Record<Review['status'], true> = {
+  PUBLISHED: true,
+  NOTHING_NEW: true,
+  PUBLISH_REJECTED: true,
+  UNAVAILABLE: true,
+  QUOTA_REACHED: true,
+  OUTDATED: true,
+}
+const reviewTriggers: Record<Review['trigger'], true> = {
+  OPENED: true,
+  REOPENED: true,
+  READY_FOR_REVIEW: true,
+  SYNCHRONIZE: true,
+  COMMAND: true,
+}
 
 function flatten(messages: Messages, prefix = ''): Record<string, string> {
   return Object.entries(messages).reduce<Record<string, string>>((flat, [key, value]) => {
@@ -29,6 +47,19 @@ describe('translation files', () => {
       .map(([key]) => key)
 
     expect(empty).toEqual([])
+  })
+
+  it.each([
+    ['en', en],
+    ['fr', fr],
+  ])('%s names every review status and trigger the API can send', (_locale, messages) => {
+    const flat = flatten(messages)
+    const keys = [
+      ...Object.keys(reviewStatuses).map((status) => `reviewStatus.${status}`),
+      ...Object.keys(reviewTriggers).map((trigger) => `reviewTrigger.${trigger}`),
+    ]
+
+    expect(keys.filter((key) => !(key in flat))).toEqual([])
   })
 })
 

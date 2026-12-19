@@ -37,4 +37,17 @@ describe('HowItWorksPage', () => {
     expect(text).toContain('for 180 days')
     expect(text).toContain('it is never stored')
   })
+
+  it.each(['en', 'fr'] as const)(
+    'lists the pull request commands that its replies link to, in %s',
+    async (locale) => {
+      ;({ wrapper } = await mountApp('/how-it-works', locale))
+      await flushPromises()
+
+      const text = wrapper.find('main').text()
+      for (const name of ['review', 'pause', 'resume', 'help']) {
+        expect(text).toContain(`/firstpass ${name}`)
+      }
+    },
+  )
 })
