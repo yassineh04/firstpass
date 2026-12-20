@@ -357,7 +357,7 @@ export interface components {
             /** @enum {string} */
             status: "PUBLISHED" | "NOTHING_NEW" | "PUBLISH_REJECTED" | "UNAVAILABLE" | "QUOTA_REACHED" | "OUTDATED";
             /** @enum {string} */
-            trigger: "OPENED" | "REOPENED" | "READY_FOR_REVIEW" | "SYNCHRONIZE";
+            trigger: "OPENED" | "REOPENED" | "READY_FOR_REVIEW" | "SYNCHRONIZE" | "COMMAND";
         };
         SettingView: {
             expected?: components["schemas"]["ExpectedView"] | null;

@@ -169,13 +169,21 @@ class GitHubRestClient(
         return files?.takeIf { json.textOrNull("status") == "ahead" && it.size < MAX_COMPARED_FILES }
     }
 
-    private fun diffFile(json: JsonNode) =
-        DiffFile(
-            path = json.text("filename"),
-            status = STATUSES[json.text("status")] ?: FileStatus.MODIFIED,
-            patch = json.textOrNull("patch"),
-            previousPath = json.textOrNull("previous_filename"),
-        )
+    /** `permission` is admin, write, read or none: GitHub reports maintain as write and triage as read. */
+    override fun canPush(
+        installationId: Long,
+        repository: RepositoryRef,
+        login: String,
+    ): Boolean {
+        val path = "${base(repository)}/collaborators/$login/permission"
+        val response = if (LOGIN.matches(login)) http.get(path, tokens.authorization(installationId)) else null
+        val permission =
+            response
+                ?.takeUnless { it.status == HTTP_NOT_FOUND }
+                ?.let { expect(it, HTTP_OK, "GET collaborator permission").json() }
+                ?.textOrNull("permission")
+        return permission in PUSH_PERMISSIONS
+    }
 
     /**
      * The event is always COMMENT (ADR 0007). A 422 means GitHub refused the comments: the answer is
@@ -251,26 +259,38 @@ class GitHubRestClient(
         /** A SHA-1 or SHA-256 commit id, at least as long as a short id. */
         val COMMIT_ID = Regex("^[0-9a-f]{7,64}$")
 
+        /** A GitHub login, managed users' `_shortcode` suffix included: nothing that could change the path. */
+        val LOGIN = Regex("^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$")
+        val PUSH_PERMISSIONS = setOf("admin", "write")
+
         /** Documented for check run summaries. */
         const val MAX_SUMMARY = 65_535
 
         /** Not documented for comments and reviews: a conservative cap under the check run limit. */
         const val MAX_BODY = 65_000
-
-        val STATUSES =
-            mapOf(
-                "added" to FileStatus.ADDED,
-                "removed" to FileStatus.REMOVED,
-                "modified" to FileStatus.MODIFIED,
-                "changed" to FileStatus.MODIFIED,
-                "unchanged" to FileStatus.MODIFIED,
-                "renamed" to FileStatus.RENAMED,
-                "copied" to FileStatus.COPIED,
-            )
     }
 }
 
 private fun base(repository: RepositoryRef) = "/repos/${repository.fullName}"
+
+private val STATUSES =
+    mapOf(
+        "added" to FileStatus.ADDED,
+        "removed" to FileStatus.REMOVED,
+        "modified" to FileStatus.MODIFIED,
+        "changed" to FileStatus.MODIFIED,
+        "unchanged" to FileStatus.MODIFIED,
+        "renamed" to FileStatus.RENAMED,
+        "copied" to FileStatus.COPIED,
+    )
+
+private fun diffFile(json: JsonNode) =
+    DiffFile(
+        path = json.text("filename"),
+        status = STATUSES[json.text("status")] ?: FileStatus.MODIFIED,
+        patch = json.textOrNull("patch"),
+        previousPath = json.textOrNull("previous_filename"),
+    )
 
 private fun expect(
     response: GitHubResponse,

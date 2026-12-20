@@ -54,6 +54,33 @@ class WebhookRouterTest {
     }
 
     @Test
+    fun `turns a new comment on a pull request that starts with a command into a command job`() {
+        WebhookRouter.route("d-5", at, comment(body = "/firstpass pause")) shouldBe
+            Job.Command("d-5", at, 42, repository, pullRequest = 3, PullRequestCommand.PAUSE, author = "octocat")
+    }
+
+    @Test
+    fun `ignores edited comments, comments on issues, comments by bots and comments without a command`() {
+        for (event in listOf(
+            comment(action = "edited"),
+            comment(action = "deleted"),
+            comment(pullRequest = false),
+            comment(authorType = "Bot"),
+            comment(body = "Looks good to me."),
+            comment(body = "/firstpass approve"),
+        )) {
+            WebhookRouter.route("d-6", at, event).shouldBeNull()
+        }
+    }
+
+    private fun comment(
+        action: String = "created",
+        pullRequest: Boolean = true,
+        body: String = "/firstpass review",
+        authorType: String = "User",
+    ) = WebhookEvent.IssueComment(action, 42, repository, number = 3, pullRequest, body, "octocat", authorType)
+
+    @Test
     fun `follows the installation of the app and the repositories it may read`() {
         val installation = WebhookEvent.Installation("created", 42, "octo", "User", listOf(repository))
 

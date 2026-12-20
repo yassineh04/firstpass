@@ -5,6 +5,7 @@ import io.github.yassineh04.firstpass.core.finding.Category
 import io.github.yassineh04.firstpass.core.finding.Severity
 import io.github.yassineh04.firstpass.core.review.LlmFailure
 import io.github.yassineh04.firstpass.core.settings.ReviewLanguage
+import io.github.yassineh04.firstpass.core.webhook.PullRequestCommand
 import java.util.Locale
 
 /** A noun or adjective in its singular and plural forms. */
@@ -64,6 +65,11 @@ internal class PublishTexts(
     val commentsOnly: String,
     val reactions: String,
     val howItWorks: String,
+    val commandsTitle: String,
+    val commandsIntro: String,
+    val commandDoes: Map<PullRequestCommand, String>,
+    val paused: String,
+    val resumed: String,
     val tooLarge: (String, String) -> String,
     val inProgressTitle: String,
     val inProgressSummary: String,
@@ -170,6 +176,23 @@ internal class PublishTexts(
                 commentsOnly = "FirstPass only comments: it never approves or blocks a pull request.",
                 reactions = "Useful? React with 👍 or 👎",
                 howItWorks = "How FirstPass works",
+                commandsTitle = "FirstPass commands",
+                commandsIntro =
+                    "Write one of these at the start of a comment on this pull request. " +
+                        "Anyone who can push to the repository can use them.",
+                commandDoes =
+                    mapOf(
+                        PullRequestCommand.REVIEW to "review the whole pull request again, now.",
+                        PullRequestCommand.PAUSE to "stop reviewing new pushes to this pull request.",
+                        PullRequestCommand.RESUME to "review new pushes again.",
+                        PullRequestCommand.HELP to "show this list.",
+                    ),
+                paused =
+                    "FirstPass will not review new pushes to this pull request. `/firstpass resume` turns reviews " +
+                        "back on, and `/firstpass review` still reviews it on demand.",
+                resumed =
+                    "FirstPass will review new pushes to this pull request again. " +
+                        "`/firstpass review` reviews it now.",
                 tooLarge = { changed, limit ->
                     "FirstPass did not review this pull request: it changes $changed lines, " +
                         "more than the limit of $limit. " +
@@ -285,6 +308,23 @@ internal class PublishTexts(
                     "FirstPass se contente de commenter : il n'approuve ni ne bloque jamais une pull request.",
                 reactions = "Utile ? Réagissez avec 👍 ou 👎",
                 howItWorks = "Fonctionnement de FirstPass",
+                commandsTitle = "Commandes FirstPass",
+                commandsIntro =
+                    "Écrivez l'une d'elles au début d'un commentaire de cette pull request. " +
+                        "Toute personne qui peut pousser sur le dépôt peut s'en servir.",
+                commandDoes =
+                    mapOf(
+                        PullRequestCommand.REVIEW to "relire de nouveau toute la pull request, maintenant.",
+                        PullRequestCommand.PAUSE to "ne plus relire les nouveaux commits de cette pull request.",
+                        PullRequestCommand.RESUME to "relire de nouveau les nouveaux commits.",
+                        PullRequestCommand.HELP to "afficher cette liste.",
+                    ),
+                paused =
+                    "FirstPass ne relira plus les nouveaux commits de cette pull request. `/firstpass resume` " +
+                        "relance les revues, et `/firstpass review` la relit quand même à la demande.",
+                resumed =
+                    "FirstPass relira de nouveau les nouveaux commits de cette pull request. " +
+                        "`/firstpass review` la relit maintenant.",
                 tooLarge = { changed, limit ->
                     "FirstPass n'a pas relu cette pull request : elle modifie $changed lignes, " +
                         "au-delà de la limite de $limit. " +

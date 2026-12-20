@@ -62,8 +62,35 @@ class WebhookPayloadParserTest {
     }
 
     @Test
+    fun `reads a new comment, and whether it is on a pull request rather than an issue`() {
+        val onIssue = String(fixture("issue_comment_created"))
+        val comment =
+            WebhookEvent.IssueComment(
+                action = "created",
+                installationId = 1,
+                repository = helloWorld,
+                number = 1,
+                pullRequest = false,
+                body = "You are totally right! I'll get this fixed right away.",
+                authorLogin = "Codertocat",
+                authorType = "User",
+            )
+
+        val onPullRequest = onIssue.withPullRequest("{\"url\":\"https://example.org/pulls/1\"}")
+
+        parser.parse("issue_comment", onIssue.toByteArray()) shouldBe ParsedWebhook.Handled(comment)
+        parser.parse("issue_comment", onPullRequest.toByteArray()) shouldBe
+            ParsedWebhook.Handled(comment.copy(pullRequest = true))
+        parser.parse("issue_comment", onIssue.withPullRequest("null").toByteArray()) shouldBe
+            ParsedWebhook.Handled(comment)
+    }
+
+    /** GitHub marks the issue of a pull request with a `pull_request` key. */
+    private fun String.withPullRequest(value: String) = replace("\"issue\": {", "\"issue\": {\"pull_request\": $value,")
+
+    @Test
     fun `leaves alone the events FirstPass does not handle`() {
-        for (event in listOf("ping", "push", "issue_comment", "check_run")) {
+        for (event in listOf("ping", "push", "issues", "check_run")) {
             parser.parse(event, "{}".toByteArray()) shouldBe ParsedWebhook.Unhandled
         }
     }
@@ -83,5 +110,12 @@ class WebhookPayloadParserTest {
 
         val repositoryWithoutName = String(fixture("installation_created")).replace("\"full_name\"", "\"nickname\"")
         parser.parse("installation", repositoryWithoutName.toByteArray()).shouldBeInstanceOf<ParsedWebhook.Malformed>()
+
+        val commentWithoutAuthor = String(fixture("issue_comment_created")).replace("\"login\"", "\"name\"")
+        parser
+            .parse("issue_comment", commentWithoutAuthor.toByteArray())
+            .shouldBeInstanceOf<ParsedWebhook.Malformed>()
+            .reason shouldContain
+            "comment.user.login"
     }
 }

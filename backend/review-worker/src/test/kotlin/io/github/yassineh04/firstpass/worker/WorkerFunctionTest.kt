@@ -5,10 +5,12 @@ import io.github.yassineh04.firstpass.aws.JsonLog
 import io.github.yassineh04.firstpass.core.job.JobOutcome
 import io.github.yassineh04.firstpass.core.webhook.InstallationChange
 import io.github.yassineh04.firstpass.core.webhook.Job
+import io.github.yassineh04.firstpass.core.webhook.PullRequestCommand
 import io.github.yassineh04.firstpass.core.webhook.RepositoryRef
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import tools.jackson.databind.json.JsonMapper
 import java.io.ByteArrayOutputStream
@@ -76,6 +78,28 @@ class WorkerFunctionTest {
         handled.map { it.deliveryId } shouldContainExactly listOf("d-1", "d-2")
         handlersBuilt shouldBe 1
         logs.toString(Charsets.UTF_8) shouldContain "\"deliveryId\":\"d-1\""
+    }
+
+    @Test
+    fun `logs which command a comment ran, never who wrote it`() {
+        val command =
+            Job.Command(
+                "d-7",
+                Instant.parse("2026-11-12T10:00:00Z"),
+                42,
+                RepositoryRef(7, "octo/sandbox", false),
+                pullRequest = 3,
+                PullRequestCommand.PAUSE,
+                author = "mona-lisa",
+            )
+
+        call(event("m-1" to JobJson.encode(command))) shouldBe emptyList()
+
+        val lines = logs.toString(Charsets.UTF_8)
+        lines shouldContain "\"job\":\"command\""
+        lines shouldContain "\"command\":\"PAUSE\""
+        lines shouldContain "\"pullRequest\":3"
+        lines shouldNotContain "mona-lisa"
     }
 
     @Test

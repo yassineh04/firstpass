@@ -8,6 +8,7 @@ import io.github.yassineh04.firstpass.core.review.ReviewProvider
 import io.github.yassineh04.firstpass.core.store.PullRequestState
 import io.github.yassineh04.firstpass.core.webhook.InstallationChange
 import io.github.yassineh04.firstpass.core.webhook.Job
+import io.github.yassineh04.firstpass.core.webhook.PullRequestCommand
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.time.Clock
@@ -21,14 +22,17 @@ class JobHandlerTest {
     private val quota = QuotaPolicy(QuotaLimits(), clock)
     private val unused =
         ReviewProvider("gemini", LlmPort { error("No model call") }, ProviderBudget(20_000, 6), Int.MAX_VALUE)
+    private val reviews =
+        ReviewJobHandler(
+            ReviewJobPreparer(github, stores, stores, stores, stores, quota, clock),
+            ReviewJobRunner(github, listOf(unused), stores, stores, stores, quota, clock, "https://example.org"),
+        )
     private val handler =
         JobHandler(
-            ReviewJobHandler(
-                ReviewJobPreparer(github, stores, stores, stores, stores, quota, clock),
-                ReviewJobRunner(github, listOf(unused), stores, stores, stores, quota, clock, "https://example.org"),
-            ),
+            reviews,
             InstallationJobHandler(stores),
             PullRequestClosedHandler(stores),
+            CommandJobHandler(github, stores, stores, stores, reviews, "https://example.org"),
         )
 
     @Test
@@ -52,5 +56,8 @@ class JobHandlerTest {
         handler.handle(removal) shouldBe
             JobOutcome.InstallationUpdated(InstallationChange.REPOSITORIES_REMOVED, repositories = 1)
         stores.purged shouldBe listOf(7L)
+
+        handler.handle(commandJob(PullRequestCommand.HELP)) shouldBe
+            JobOutcome.CommandHandled(PullRequestCommand.HELP, CommandResult.Ignored(CommandStop.INACTIVE))
     }
 }

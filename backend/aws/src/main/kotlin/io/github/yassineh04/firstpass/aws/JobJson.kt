@@ -2,6 +2,7 @@ package io.github.yassineh04.firstpass.aws
 
 import io.github.yassineh04.firstpass.core.webhook.InstallationChange
 import io.github.yassineh04.firstpass.core.webhook.Job
+import io.github.yassineh04.firstpass.core.webhook.PullRequestCommand
 import io.github.yassineh04.firstpass.core.webhook.RepositoryRef
 import io.github.yassineh04.firstpass.core.webhook.ReviewTrigger
 import tools.jackson.core.JacksonException
@@ -18,8 +19,8 @@ class MalformedJobException(
 ) : IllegalArgumentException("Malformed job: $reason", cause)
 
 /**
- * The JSON of a job in the review queue (ADR 0002): its `type` (`review`, `pr_closed` or
- * `installation`), the delivery id, the reception time, the installation and the fields of the
+ * The JSON of a job in the review queue (ADR 0002): its `type` (`review`, `pr_closed`, `command`
+ * or `installation`), the delivery id, the reception time, the installation and the fields of the
  * job. Choices are written by their name in FirstPass.
  */
 object JobJson {
@@ -27,6 +28,7 @@ object JobJson {
     private const val REVIEW = "review"
     private const val CLOSED = "pr_closed"
     private const val INSTALLATION = "installation"
+    private const val COMMAND = "command"
 
     fun encode(job: Job): String {
         val node = JSON.createObjectNode()
@@ -48,6 +50,14 @@ object JobJson {
                 node.set("repository", repository(job.repository))
                 node.put("pullRequest", job.pullRequest)
                 node.put("merged", job.merged)
+            }
+
+            is Job.Command -> {
+                node.put("type", COMMAND)
+                node.set("repository", repository(job.repository))
+                node.put("pullRequest", job.pullRequest)
+                node.put("command", job.command.name)
+                node.put("author", job.author)
             }
 
             is Job.Installation -> {
@@ -93,6 +103,18 @@ object JobJson {
                     repository = repositoryOf(node.path("repository")),
                     pullRequest = node.long("pullRequest").toInt(),
                     merged = node.flag("merged"),
+                )
+            }
+
+            COMMAND -> {
+                Job.Command(
+                    deliveryId = deliveryId,
+                    receivedAt = receivedAt,
+                    installationId = installationId,
+                    repository = repositoryOf(node.path("repository")),
+                    pullRequest = node.long("pullRequest").toInt(),
+                    command = node.choice<PullRequestCommand>("command"),
+                    author = node.text("author"),
                 )
             }
 

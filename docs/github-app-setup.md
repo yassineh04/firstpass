@@ -52,14 +52,17 @@ On GitHub: **Settings → Developer settings → GitHub Apps → New GitHub App*
 | Pull requests | Read and write | Read pull requests and their files, post reviews and comments |
 | Contents | Read-only | Read `.firstpass.yml` from the base branch, compare commits |
 | Checks | Read and write | Create and complete the FirstPass check run |
-| Metadata | Read-only | Mandatory; repository information |
+| Issues | Read-only | Receive the comments that hold `/firstpass` commands |
+| Metadata | Read-only | Mandatory; repository information, and whether a commenter can push |
 
-**Subscribe to events:** Pull request.
+**Subscribe to events:** Pull request, Issue comment.
 
-Later features need more, and the app settings can be updated then:
+Why these and no more:
 
-- `/firstpass` commands use the **Issue comment** event, which requires at least read access to the **Issues** permission ([webhook events](https://docs.github.com/en/webhooks/webhook-events-and-payloads#issue_comment)). Adding an emoji reaction to a comment requires write access to **Issues**, while a reply comment on a pull request only needs **Pull requests** write ([permissions for GitHub Apps](https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps)).
+- `/firstpass` commands use the **Issue comment** event, which requires at least read access to the **Issues** permission ([webhook events](https://docs.github.com/en/webhooks/webhook-events-and-payloads#issue_comment)). Adding an emoji reaction to a comment would require write access to **Issues**, while a reply comment on a pull request only needs **Pull requests** write ([permissions for GitHub Apps](https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps)). FirstPass therefore answers commands with a comment, never a reaction ([ADR 0022](adr/0022-pull-request-commands.md)).
 - The dashboard sign-in needs a **client secret**, generated in the app settings (step 8).
+
+**Updating an app registered before the commands.** In the app settings, open **Permissions & events**, set **Issues** to *Read-only*, select the **Issue comment** event, then **Save changes**. GitHub then asks the owner of each account where the app is installed to approve the new permission: until then, the installation keeps its current permissions ([modifying a GitHub App registration](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration), [approving updated permissions](https://docs.github.com/en/apps/using-github-apps/approving-updated-permissions-for-a-github-app)). Accept it for the sandbox installation; commands do nothing before that.
 
 ## 4. Generate the private key
 

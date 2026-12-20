@@ -100,7 +100,10 @@ class ReviewJobPreparer(
             state
         }
 
-    /** What FirstPass knows without calling GitHub, including a replay of a head already reviewed. */
+    /**
+     * What FirstPass knows without calling GitHub, including a replay of a head already reviewed.
+     * `/firstpass review` reviews a paused pull request, and a head already reviewed, all the same.
+     */
     private fun knownStop(
         job: Job.Review,
         state: PullRequestState,
@@ -110,6 +113,7 @@ class ReviewJobPreparer(
         return when {
             installation == null || installation.suspended -> StopReason.INSTALLATION_INACTIVE
             repository == null || !repository.reviewable -> StopReason.REPOSITORY_DISABLED
+            job.trigger == ReviewTrigger.COMMAND -> null
             state.paused -> StopReason.PAUSED
             state.lastReviewedSha == job.headSha -> StopReason.ALREADY_REVIEWED
             else -> null
@@ -146,7 +150,8 @@ class ReviewJobPreparer(
             FileSettingsSnapshot.of(pullRequest.baseRef, clock.instant(), config),
         )
         val settings = SettingsResolver.resolve(repositorySettings.settings(job.repository.id), config?.overrides)
-        return when (val decision = PullRequestRules.check(pullRequest.facts(), settings)) {
+        val onDemand = job.trigger == ReviewTrigger.COMMAND
+        return when (val decision = PullRequestRules.check(pullRequest.facts(), settings, onDemand)) {
             RuleDecision.Review -> withQuota(job, state, pullRequest, settings, config?.issues.orEmpty())
             is RuleDecision.Skip -> Preparation.Stopped(SKIPS.getValue(decision.reason))
             is RuleDecision.TooLarge -> tooLarge(job, state, decision, settings.language)

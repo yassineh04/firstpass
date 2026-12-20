@@ -34,17 +34,22 @@ sealed interface RuleDecision {
     ) : RuleDecision
 }
 
-/** The rules that depend on the settings, checked before any quota is used. */
+/**
+ * The rules that depend on the settings, checked before any quota is used. A review asked for
+ * [onDemand], with `/firstpass review`, skips drafts and bots' pull requests only when the settings
+ * turn reviews off: those two skips are about reviewing without being asked.
+ */
 object PullRequestRules {
     fun check(
         pullRequest: PullRequestFacts,
         settings: ReviewSettings,
+        onDemand: Boolean = false,
     ): RuleDecision {
         val changedLines = pullRequest.additions + pullRequest.deletions
         return when {
             !settings.enabled -> RuleDecision.Skip(SilentSkip.DISABLED)
-            pullRequest.draft && settings.skipDrafts -> RuleDecision.Skip(SilentSkip.DRAFT)
-            isBot(pullRequest) && settings.skipBotAuthors -> RuleDecision.Skip(SilentSkip.BOT_AUTHOR)
+            !onDemand && pullRequest.draft && settings.skipDrafts -> RuleDecision.Skip(SilentSkip.DRAFT)
+            !onDemand && isBot(pullRequest) && settings.skipBotAuthors -> RuleDecision.Skip(SilentSkip.BOT_AUTHOR)
             changedLines > settings.maxChangedLines -> RuleDecision.TooLarge(changedLines, settings.maxChangedLines)
             else -> RuleDecision.Review
         }

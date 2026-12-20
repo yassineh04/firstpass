@@ -38,6 +38,18 @@ sealed interface WebhookEvent {
         val added: List<RepositoryRef>,
         val removed: List<RepositoryRef>,
     ) : WebhookEvent
+
+    /** A comment on an issue or, when [pullRequest] is true, on a pull request. [authorType] is `User` for a person. */
+    data class IssueComment(
+        val action: String,
+        val installationId: Long,
+        val repository: RepositoryRef,
+        val number: Int,
+        val pullRequest: Boolean,
+        val body: String,
+        val authorLogin: String,
+        val authorType: String,
+    ) : WebhookEvent
 }
 
 /** The result of reading a payload: a handled event, an event FirstPass ignores, or a broken payload. */
@@ -53,12 +65,15 @@ sealed interface ParsedWebhook {
     ) : ParsedWebhook
 }
 
-/** What triggered a review. Commands (`/firstpass review`) come in phase 5. */
+/** What triggered a review. */
 enum class ReviewTrigger {
     OPENED,
     REOPENED,
     READY_FOR_REVIEW,
     SYNCHRONIZE,
+
+    /** `/firstpass review`, written on the pull request. */
+    COMMAND,
 }
 
 enum class InstallationChange {
@@ -98,6 +113,17 @@ sealed interface Job {
         val repository: RepositoryRef,
         val pullRequest: Int,
         val merged: Boolean,
+    ) : Job
+
+    /** A `/firstpass` command written on a pull request by the GitHub user [author]. */
+    data class Command(
+        override val deliveryId: String,
+        override val receivedAt: Instant,
+        override val installationId: Long,
+        val repository: RepositoryRef,
+        val pullRequest: Int,
+        val command: PullRequestCommand,
+        val author: String,
     ) : Job
 
     /** [accountLogin] and [accountType] are known for installation events, not for repository changes. */

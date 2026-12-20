@@ -108,7 +108,8 @@
           "commentOnly": "FirstPass ne publie que des commentaires. Il n'approuve jamais, ne demande jamais de modifications, ne pousse, ne fusionne ni ne résout aucune conversation.",
           "suggestions": "Une correction proposée ne s'applique que si une personne choisit de la committer.",
           "signed": "Chaque commentaire indique qu'il vient de FirstPass (IA) et nomme le modèle qui l'a écrit.",
-          "settings": "Un administrateur peut désactiver FirstPass pour un dépôt à tout moment, ou l'ajuster avec un fichier .firstpass.yml."
+          "settings": "Un administrateur peut désactiver FirstPass pour un dépôt à tout moment, ou l'ajuster avec un fichier .firstpass.yml.",
+          "commands": "Toute personne qui peut pousser sur le dépôt peut piloter FirstPass depuis un commentaire de pull request : /firstpass pause arrête ses revues, /firstpass resume les relance, /firstpass review demande une nouvelle revue complète et /firstpass help liste ces commandes."
         }
       }
     },
@@ -313,7 +314,8 @@
     "OPENED": "Pull request ouverte",
     "REOPENED": "Pull request rouverte",
     "READY_FOR_REVIEW": "Prête pour la revue",
-    "SYNCHRONIZE": "Nouveaux commits"
+    "SYNCHRONIZE": "Nouveaux commits",
+    "COMMAND": "Commande /firstpass review"
   },
   "settingSource": {
     "DEFAULT": "Valeur par défaut",

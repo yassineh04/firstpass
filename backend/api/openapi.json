@@ -377,7 +377,7 @@
             "type" : "string"
           },
           "trigger" : {
-            "enum" : [ "OPENED", "REOPENED", "READY_FOR_REVIEW", "SYNCHRONIZE" ],
+            "enum" : [ "OPENED", "REOPENED", "READY_FOR_REVIEW", "SYNCHRONIZE", "COMMAND" ],
             "type" : "string"
           }
         },

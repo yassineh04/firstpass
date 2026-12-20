@@ -58,6 +58,9 @@ enum class WebhookOutcome(
 
 /** Decides which events become jobs. */
 object WebhookRouter {
+    /** The type of a GitHub account that is a person, not a bot or an organization. */
+    private const val PERSON = "User"
+
     private val REVIEW_TRIGGERS =
         mapOf(
             "opened" to ReviewTrigger.OPENED,
@@ -83,7 +86,29 @@ object WebhookRouter {
             is WebhookEvent.PullRequest -> pullRequest(deliveryId, receivedAt, event)
             is WebhookEvent.Installation -> installation(deliveryId, receivedAt, event)
             is WebhookEvent.InstallationRepositories -> repositories(deliveryId, receivedAt, event)
+            is WebhookEvent.IssueComment -> command(deliveryId, receivedAt, event)
         }
+
+    /** A new comment written by a person on a pull request, starting with a `/firstpass` command. */
+    private fun command(
+        deliveryId: String,
+        receivedAt: Instant,
+        event: WebhookEvent.IssueComment,
+    ): Job? =
+        CommandParser
+            .parse(event.body)
+            ?.takeIf { event.action == "created" && event.pullRequest && event.authorType == PERSON }
+            ?.let {
+                Job.Command(
+                    deliveryId,
+                    receivedAt,
+                    event.installationId,
+                    event.repository,
+                    event.number,
+                    it,
+                    event.authorLogin,
+                )
+            }
 
     private fun pullRequest(
         deliveryId: String,

@@ -121,6 +121,30 @@ class ReviewJobPreparerTest {
     }
 
     @Test
+    fun `reviews on demand a paused pull request, a head already reviewed or a draft, with the command as trigger`() {
+        val cases =
+            listOf(
+                PullRequestState(7, 3, paused = true) to pullRequestDetails(),
+                PullRequestState(7, 3, lastReviewedSha = "head1") to pullRequestDetails(),
+                PullRequestState(7, 3) to pullRequestDetails(draft = true),
+            )
+        for ((state, details) in cases) {
+            val fixture = Fixture()
+            fixture.stores.states[7L to 3] = state
+            fixture.github.pullRequest = details
+
+            val prepared = fixture.preparer.prepare(reviewJob(trigger = ReviewTrigger.COMMAND))
+
+            withClue(state to details.draft) {
+                prepared
+                    .shouldBeInstanceOf<Preparation.Ready>()
+                    .context.job.trigger shouldBe ReviewTrigger.COMMAND
+                fixture.github.checkRuns.size shouldBe 1
+            }
+        }
+    }
+
+    @Test
     fun `reviews a private repository once an admin consented`() {
         val fixture = Fixture()
         fixture.stores.repositories[7] =

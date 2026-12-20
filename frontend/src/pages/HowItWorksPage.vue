@@ -27,7 +27,7 @@ const sections = [
   },
   {
     id: 'control',
-    items: ['commentOnly', 'suggestions', 'signed', 'settings'],
+    items: ['commentOnly', 'suggestions', 'signed', 'settings', 'commands'],
     notes: [],
   },
 ] as const
