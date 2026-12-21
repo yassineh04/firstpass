@@ -1,0 +1,10 @@
+# Changes to detekt's default rules. The build applies this file on top of the default
+# configuration (buildUponDefaultConfig), so every rule not listed here keeps its default.
+# Detekt validates this file: a misspelled rule or property fails the build.
+
+style:
+  # Detekt 2.0.0-alpha.7 turns this rule on by default. The strings it flags are mostly
+  # Markdown built with "\n\n" and JSON with escaped quotes. As raw strings they would need
+  # trimIndent() over several lines and would be harder to read.
+  StringShouldBeRawString:
+    active: false

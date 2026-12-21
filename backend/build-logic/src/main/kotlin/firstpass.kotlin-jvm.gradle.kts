@@ -40,6 +40,12 @@ ktlint {
     version = libs.findVersion("ktlint").get().requiredVersion
 }
 
+// Detekt's default rules, with the few changes listed in config/detekt/detekt.yml.
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.layout.projectDirectory.file("config/detekt/detekt.yml"))
+}
+
 tasks.named("check") {
     dependsOn("koverVerify")
 }
