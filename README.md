@@ -136,6 +136,8 @@ The settings page of a repository shows every setting, its value and where it co
 
 The review history of a repository lists its reviews newest first, 20 per page, with a link to each pull request. The detail of a review lists its findings, each with a link to its line in the reviewed commit. Reviews and findings are kept 180 days.
 
+The metrics of a repository (`GET /api/v1/repos/{id}/metrics?days=30`) give its counters for each of the last 1 to 120 UTC days: reviews and their total duration, findings posted as comments or kept in the summary, and the findings by severity and by category. A review counts once FirstPass published it, or found nothing new on a later push. The worker adds each review to its day as its last step. The counters are kept 120 days and deleted with the repository.
+
 With the API running, `npm run dev` in `frontend/` serves the dashboard on `http://localhost:5173`. Its **Sign in with GitHub** button goes through the API to GitHub and back to the dashboard, which trades the one-time code for the session token. The token stays in memory only, so a reload signs in again; GitHub comes straight back while the app stays authorized. The public page *How it works* (`/#/how-it-works`) explains what is sent to the AI, which providers receive it, what FirstPass keeps and what the review cannot do.
 
 Once signed in, *My repositories* (`/#/repos`) shows each installation with today's reviews and a switch for each repository. Turning on a private repository first opens a dialog where its admin accepts how the AI providers treat its code. *Preferences* (`/#/settings`) picks the language and the theme (same as the device, light or dark); both stay in the browser.
