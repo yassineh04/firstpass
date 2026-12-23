@@ -2,10 +2,12 @@ package io.github.yassineh04.firstpass.api
 
 import io.github.yassineh04.firstpass.core.auth.SignInStore
 import io.github.yassineh04.firstpass.core.dashboard.DashboardStore
+import io.github.yassineh04.firstpass.core.dashboard.MetricsReader
 import io.github.yassineh04.firstpass.core.dashboard.ReviewCounts
 import io.github.yassineh04.firstpass.core.dashboard.ReviewHistoryStore
 import io.github.yassineh04.firstpass.core.dashboard.SettingsEditorStore
 import io.github.yassineh04.firstpass.persistence.DynamoInstallationStore
+import io.github.yassineh04.firstpass.persistence.DynamoMetricsStore
 import io.github.yassineh04.firstpass.persistence.DynamoReviewRunStore
 import io.github.yassineh04.firstpass.persistence.DynamoSettingsStore
 import io.github.yassineh04.firstpass.persistence.DynamoSignInStore
@@ -56,6 +58,13 @@ class StorageConfiguration(
 
     @Bean
     fun settingsEditorStore(table: FirstPassTable): SettingsEditorStore = DynamoSettingsStore(table)
+
+    /** Reads the daily counters the worker adds each review to; the clock hides the expired days. */
+    @Bean
+    fun metricsReader(
+        table: FirstPassTable,
+        clock: Clock,
+    ): MetricsReader = DynamoMetricsStore(table, clock)
 
     /** Reads the review counters only: the API never calls a model, so it needs no provider names. */
     @Bean

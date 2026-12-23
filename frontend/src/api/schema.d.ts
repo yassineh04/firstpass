@@ -148,6 +148,22 @@ export interface paths {
         patch: operations["update_1"];
         trace?: never;
     };
+    "/api/v1/repos/{repoId}/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["metrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/repos/{repoId}/reviews": {
         parameters: {
             query?: never;
@@ -216,6 +232,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CategoryCountView: {
+            /** @enum {string} */
+            category: "BUG" | "SECURITY" | "PERFORMANCE" | "RELIABILITY" | "TESTS" | "READABILITY" | "MAINTAINABILITY";
+            /** Format: int32 */
+            count: number;
+        };
         ConsentView: {
             /** Format: date-time */
             at: string;
@@ -282,6 +304,38 @@ export interface components {
             id: number;
             suspended: boolean;
         };
+        MetricsDayView: {
+            /** Format: int32 */
+            accepted: number;
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            durationMsTotal: number;
+            /** Format: int32 */
+            findingsPosted: number;
+            /** Format: int32 */
+            findingsSummarized: number;
+            /** Format: int32 */
+            rejected: number;
+            /** Format: int32 */
+            reviews: number;
+        };
+        MetricsTotalsView: {
+            /** Format: int32 */
+            accepted: number;
+            byCategory: components["schemas"]["CategoryCountView"][];
+            bySeverity: components["schemas"]["SeverityCountView"][];
+            /** Format: int64 */
+            durationMsTotal: number;
+            /** Format: int32 */
+            findingsPosted: number;
+            /** Format: int32 */
+            findingsSummarized: number;
+            /** Format: int32 */
+            rejected: number;
+            /** Format: int32 */
+            reviews: number;
+        };
         Profile: {
             avatarUrl?: string | null;
             /** Format: int64 */
@@ -297,6 +351,15 @@ export interface components {
             tokensIn: number;
             /** Format: int32 */
             tokensOut: number;
+        };
+        RepositoryMetricsView: {
+            days: components["schemas"]["MetricsDayView"][];
+            /** Format: date */
+            from: string;
+            repository: components["schemas"]["RepositoryView"];
+            /** Format: date */
+            to: string;
+            totals: components["schemas"]["MetricsTotalsView"];
         };
         RepositorySettingsView: {
             dashboard: {
@@ -365,6 +428,12 @@ export interface components {
             /** @enum {string} */
             source: "DEFAULT" | "DASHBOARD" | "FILE";
             value: unknown;
+        };
+        SeverityCountView: {
+            /** Format: int32 */
+            count: number;
+            /** @enum {string} */
+            severity: "CRITICAL" | "MAJOR" | "MINOR" | "NIT";
         };
         SignedIn: {
             /** Format: date-time */
@@ -581,6 +650,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RepositoryView"];
+                };
+            };
+        };
+    };
+    metrics: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                repoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepositoryMetricsView"];
                 };
             };
         };

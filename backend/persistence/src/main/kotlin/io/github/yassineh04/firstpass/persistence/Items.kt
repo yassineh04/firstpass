@@ -62,6 +62,8 @@ internal object Keys {
 
     fun run(runId: String) = "$RUN_PREFIX$runId"
 
+    fun metrics(repoId: Long) = "METRICS#$repoId"
+
     fun sortable(instant: Instant): String = SORTABLE.format(instant)
 }
 

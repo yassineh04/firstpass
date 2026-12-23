@@ -11,11 +11,13 @@ import io.github.yassineh04.firstpass.core.auth.Session
 import io.github.yassineh04.firstpass.core.auth.SignInStore
 import io.github.yassineh04.firstpass.core.auth.UserToken
 import io.github.yassineh04.firstpass.core.dashboard.DashboardStore
+import io.github.yassineh04.firstpass.core.dashboard.MetricsReader
 import io.github.yassineh04.firstpass.core.dashboard.ReviewCounts
 import io.github.yassineh04.firstpass.core.dashboard.ReviewHistoryStore
 import io.github.yassineh04.firstpass.core.dashboard.RunCursor
 import io.github.yassineh04.firstpass.core.dashboard.RunPage
 import io.github.yassineh04.firstpass.core.dashboard.SettingsEditorStore
+import io.github.yassineh04.firstpass.core.store.DailyMetrics
 import io.github.yassineh04.firstpass.core.store.FileSettingsSnapshot
 import io.github.yassineh04.firstpass.core.store.FindingRecord
 import io.github.yassineh04.firstpass.core.store.InstallationRecord
@@ -52,6 +54,7 @@ import java.net.URI
 import java.net.URLDecoder
 import java.security.SecureRandom
 import java.time.Instant
+import java.time.LocalDate
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -84,6 +87,9 @@ abstract class ApiTest {
     @TestBean
     lateinit var reviewHistoryStore: ReviewHistoryStore
 
+    @TestBean
+    lateinit var metricsReader: MetricsReader
+
     protected lateinit var mvc: MockMvc
     protected val json: JsonMapper = JsonMapper.builder().build()
     protected val github get() = gitHubUsers as FakeGitHubUsers
@@ -92,6 +98,7 @@ abstract class ApiTest {
     protected val counts get() = reviewCounts as MemoryReviewCounts
     protected val repositorySettings get() = settingsEditorStore as MemorySettingsEditorStore
     protected val history get() = reviewHistoryStore as MemoryReviewHistoryStore
+    protected val metrics get() = metricsReader as MemoryMetricsReader
 
     @BeforeEach
     fun setUpMvc() {
@@ -104,6 +111,7 @@ abstract class ApiTest {
         repositorySettings.files.clear()
         history.runs.clear()
         history.findings.clear()
+        metrics.days.clear()
     }
 
     /** The state GitHub would send back: the one in the authorization URL the API redirected to. */
@@ -213,6 +221,9 @@ abstract class ApiTest {
 
         @JvmStatic
         fun reviewHistoryStore(): ReviewHistoryStore = MemoryReviewHistoryStore()
+
+        @JvmStatic
+        fun metricsReader(): MetricsReader = MemoryMetricsReader()
 
         /** The signing key of this test run, drawn once, so that tests can also sign tokens of their own. */
         val signingKey: ByteArray = ByteArray(32).also(SecureRandom()::nextBytes)
@@ -366,4 +377,15 @@ class MemoryReviewHistoryStore : ReviewHistoryStore {
     override fun run(runId: String) = runs.find { it.runId == runId }
 
     override fun findings(runId: String) = findings[runId].orEmpty()
+}
+
+/** Daily counters in memory, by repository id. */
+class MemoryMetricsReader : MetricsReader {
+    val days = ConcurrentHashMap<Long, List<DailyMetrics>>()
+
+    override fun days(
+        repoId: Long,
+        from: LocalDate,
+        to: LocalDate,
+    ) = days[repoId].orEmpty().filter { it.day in from..to }
 }

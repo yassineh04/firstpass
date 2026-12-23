@@ -131,6 +131,17 @@ class LocalAppTest {
                 }.items()
                 .single { item -> item.getValue("sk").s().startsWith("RUN#") }
         run.getValue("status").s() shouldBe "PUBLISHED"
+        val counters =
+            DynamoLocal.client
+                .query {
+                    it
+                        .tableName(table)
+                        .keyConditionExpression("pk = :pk")
+                        .expressionAttributeValues(mapOf(":pk" to AttributeValue.fromS("METRICS#7")))
+                }.items()
+                .single()
+        counters.getValue("reviews").n() shouldBe "1"
+        counters.getValue("findingsPosted").n() shouldBe "1"
         logs.joinToString("\n") shouldContain
             "review of octo/sandbox#3 at head1: Reviewed(result=Finished(status=PUBLISHED))"
     }

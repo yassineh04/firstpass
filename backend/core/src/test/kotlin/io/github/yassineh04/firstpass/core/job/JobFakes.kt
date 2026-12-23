@@ -13,10 +13,12 @@ import io.github.yassineh04.firstpass.core.store.FileSettingsSnapshot
 import io.github.yassineh04.firstpass.core.store.FindingRecord
 import io.github.yassineh04.firstpass.core.store.InstallationRecord
 import io.github.yassineh04.firstpass.core.store.InstallationStore
+import io.github.yassineh04.firstpass.core.store.MetricsStore
 import io.github.yassineh04.firstpass.core.store.PullRequestState
 import io.github.yassineh04.firstpass.core.store.PullRequestStateStore
 import io.github.yassineh04.firstpass.core.store.RepositoryRecord
 import io.github.yassineh04.firstpass.core.store.RepositorySettingsStore
+import io.github.yassineh04.firstpass.core.store.ReviewMetrics
 import io.github.yassineh04.firstpass.core.store.ReviewRunRecord
 import io.github.yassineh04.firstpass.core.store.ReviewRunStore
 import io.github.yassineh04.firstpass.core.store.UsageStore
@@ -184,7 +186,8 @@ internal class MemoryStores :
     PullRequestStateStore,
     RepositorySettingsStore,
     UsageStore,
-    ReviewRunStore {
+    ReviewRunStore,
+    MetricsStore {
     val installations = mutableMapOf(42L to InstallationRecord(42, "octo", "User", suspended = false))
     val repositories = mutableMapOf(7L to RepositoryRecord(42, SANDBOX, enabled = true, consentAt = null))
     val states = mutableMapOf<Pair<Long, Int>, PullRequestState>()
@@ -260,6 +263,17 @@ internal class MemoryStores :
     val tokensByDay = mutableMapOf<String, Map<String, Int>>()
     val consumption = mutableListOf<Pair<String, List<ProviderUsage>>>()
     val runs = mutableListOf<Pair<ReviewRunRecord, List<FindingRecord>>>()
+
+    /** The reviews added to the daily counters: repository, day and what each review adds. */
+    val metrics = mutableListOf<Triple<Long, String, ReviewMetrics>>()
+
+    override fun addReview(
+        repoId: Long,
+        day: String,
+        review: ReviewMetrics,
+    ) {
+        metrics += Triple(repoId, day, review)
+    }
 
     override fun globalLlmCalls(day: String) = llmCallsByDay[day] ?: 0
 

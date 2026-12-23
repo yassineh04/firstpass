@@ -17,7 +17,7 @@ const sections = [
   },
   {
     id: 'kept',
-    items: ['reviews', 'findings', 'repositories', 'settings', 'counts', 'sessions'],
+    items: ['reviews', 'findings', 'repositories', 'settings', 'counts', 'metrics', 'sessions'],
     notes: ['never', 'deletion'],
   },
   {

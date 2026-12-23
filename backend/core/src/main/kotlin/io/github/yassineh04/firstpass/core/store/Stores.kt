@@ -60,7 +60,7 @@ interface InstallationStore {
 
     /**
      * Deletes the repository and everything stored about it: dashboard settings, pull request
-     * states, review runs and their findings. Nothing happens for an unknown repository.
+     * states, review runs and their findings, daily counters. Nothing happens for an unknown repository.
      */
     fun purgeRepository(
         installationId: Long,

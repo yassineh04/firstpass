@@ -141,3 +141,21 @@ class FirstPassTable(
 
 /** The key of a stored item, to delete it. */
 internal fun Item.key(): Item = filterKeys { it == Attr.PK || it == Attr.SK }
+
+/** Every item of partition [pk] whose sort key is between [fromSk] and [toSk], both included, in sort-key order. */
+internal fun FirstPassTable.queryBetween(
+    pk: String,
+    fromSk: String,
+    toSk: String,
+): List<Item> =
+    client
+        .queryPaginator {
+            it
+                .tableName(name)
+                .keyConditionExpression("#pk = :pk AND #sk BETWEEN :from AND :to")
+                .expressionAttributeNames(mapOf("#pk" to Attr.PK, "#sk" to Attr.SK))
+                .expressionAttributeValues(
+                    mapOf(":pk" to Values.s(pk), ":from" to Values.s(fromSk), ":to" to Values.s(toSk)),
+                )
+        }.items()
+        .toList()

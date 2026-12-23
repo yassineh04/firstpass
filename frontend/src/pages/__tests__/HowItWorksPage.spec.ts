@@ -35,6 +35,7 @@ describe('HowItWorksPage', () => {
     expect(text).toContain('cut to 2,000 characters')
     expect(text).toContain('Google may use what is sent to improve its products')
     expect(text).toContain('for 180 days')
+    expect(text).toContain('for 120 days: how many reviews ran')
     expect(text).toContain('it is never stored')
   })
 

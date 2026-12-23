@@ -18,6 +18,7 @@ import io.github.yassineh04.firstpass.github.InstallationTokens
 import io.github.yassineh04.firstpass.github.PrivateKeys
 import io.github.yassineh04.firstpass.llm.ProviderChain
 import io.github.yassineh04.firstpass.persistence.DynamoInstallationStore
+import io.github.yassineh04.firstpass.persistence.DynamoMetricsStore
 import io.github.yassineh04.firstpass.persistence.DynamoPullRequestStateStore
 import io.github.yassineh04.firstpass.persistence.DynamoReviewRunStore
 import io.github.yassineh04.firstpass.persistence.DynamoSettingsStore
@@ -97,6 +98,7 @@ object WorkerFactory {
                     states,
                     DynamoReviewRunStore(table, clock),
                     usage,
+                    DynamoMetricsStore(table, clock),
                     quota,
                     clock,
                     transparency,
