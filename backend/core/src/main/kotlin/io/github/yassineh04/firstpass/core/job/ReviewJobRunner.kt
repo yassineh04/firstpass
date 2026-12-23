@@ -20,7 +20,9 @@ import io.github.yassineh04.firstpass.core.review.ReviewReport
 import io.github.yassineh04.firstpass.core.review.ReviewRequest
 import io.github.yassineh04.firstpass.core.settings.ProviderPreference
 import io.github.yassineh04.firstpass.core.store.FindingRecord
+import io.github.yassineh04.firstpass.core.store.MetricsStore
 import io.github.yassineh04.firstpass.core.store.PullRequestStateStore
+import io.github.yassineh04.firstpass.core.store.ReviewMetrics
 import io.github.yassineh04.firstpass.core.store.ReviewRunRecord
 import io.github.yassineh04.firstpass.core.store.ReviewRunStore
 import io.github.yassineh04.firstpass.core.store.RunStatus
@@ -32,7 +34,9 @@ import java.time.Duration
 
 /**
  * The second half of a review job: the changed files, the review itself, a last check that the
- * head did not move, one COMMENT review, the end of the check run and the records.
+ * head did not move, one COMMENT review, the end of the check run and the records. A reviewed head
+ * is then added to the repository's counters of the day, last: if that write fails, the replayed job
+ * of a push finds its head already reviewed and stops, so a review may go uncounted but not twice.
  *
  * A later push reviews only the hunks changed since the last reviewed commit. When it finds
  * nothing new, it publishes no review, only the check run: each push must not add an empty review.
@@ -43,6 +47,7 @@ class ReviewJobRunner(
     private val pullRequests: PullRequestStateStore,
     private val runs: ReviewRunStore,
     private val usage: UsageStore,
+    private val metrics: MetricsStore,
     private val quota: QuotaPolicy,
     private val clock: Clock,
     private val transparencyUrl: String,
@@ -73,7 +78,7 @@ class ReviewJobRunner(
                     boundaries,
                 ).review(request)
         ) {
-            is ReviewOutcome.QuotaExceeded -> refuse(context, outcome.reason)
+            is ReviewOutcome.QuotaExceeded -> refuse(context, outcome.reason, day)
             is ReviewOutcome.Completed -> finish(context, Review(scope, outcome.report, available = true), day)
             is ReviewOutcome.Unavailable -> finish(context, Review(scope, outcome.report, available = false), day)
         }
@@ -106,9 +111,10 @@ class ReviewJobRunner(
     private fun refuse(
         context: ReviewContext,
         reason: QuotaReason,
+        day: String,
     ): RunStatus {
         refusal.notify(context.job, context.state, context.settings.language, reason, context.checkRunId)
-        record(context, RunStatus.QUOTA_REACHED, review = null, published = null)
+        record(context, RunStatus.QUOTA_REACHED, review = null, published = null, day)
         return RunStatus.QUOTA_REACHED
     }
 
@@ -131,7 +137,7 @@ class ReviewJobRunner(
         val head = github.pullRequest(job.installationId, job.repository, job.pullRequest).headSha
         if (head != job.headSha) {
             conclude(context, CheckConclusion.NEUTRAL, CheckRunTexts.outdated(context.settings.language))
-            record(context, RunStatus.OUTDATED, review, published = null)
+            record(context, RunStatus.OUTDATED, review, published = null, day)
             return RunStatus.OUTDATED
         }
         val published =
@@ -153,7 +159,7 @@ class ReviewJobRunner(
             }
         conclude(context, review, published, status)
         remember(context, review, published, status)
-        record(context, status, review, published?.takeIf { it.accepted })
+        record(context, status, review, published?.takeIf { it.accepted }, day)
         return status
     }
 
@@ -242,6 +248,7 @@ class ReviewJobRunner(
         status: RunStatus,
         review: Review?,
         published: Published?,
+        day: String,
     ) {
         val job: Job.Review = context.job
         val skipped = review?.report?.skipped?.size ?: 0
@@ -269,6 +276,7 @@ class ReviewJobRunner(
                 FindingRecord(job.deliveryId, index, finding, isInline)
             }
         runs.save(run, findings)
+        ReviewMetrics.of(run, findings)?.let { metrics.addReview(run.repoId, day, it) }
     }
 
     private companion object {

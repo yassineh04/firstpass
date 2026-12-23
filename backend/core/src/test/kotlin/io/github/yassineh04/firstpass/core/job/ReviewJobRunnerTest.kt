@@ -24,6 +24,7 @@ import io.github.yassineh04.firstpass.core.settings.ProviderPreference
 import io.github.yassineh04.firstpass.core.settings.ReviewLanguage
 import io.github.yassineh04.firstpass.core.settings.ReviewSettings
 import io.github.yassineh04.firstpass.core.store.PullRequestState
+import io.github.yassineh04.firstpass.core.store.ReviewMetrics
 import io.github.yassineh04.firstpass.core.store.RunStatus
 import io.github.yassineh04.firstpass.core.webhook.ReviewTrigger
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -68,6 +69,7 @@ class ReviewJobRunnerTest {
             stores,
             stores,
             stores,
+            stores,
             quota,
             clock,
             URL,
@@ -79,6 +81,7 @@ class ReviewJobRunnerTest {
         settings: ReviewSettings = ReviewSettings(),
         state: PullRequestState = PullRequestState(repoId = 7, number = 3),
         trigger: ReviewTrigger = ReviewTrigger.OPENED,
+        startedAt: Instant = now,
     ) = ReviewContext(
         reviewJob(trigger = trigger),
         pullRequestDetails(),
@@ -86,7 +89,7 @@ class ReviewJobRunnerTest {
         emptyList(),
         state,
         checkRunId = 100,
-        startedAt = now,
+        startedAt = startedAt,
     )
 
     @Test
@@ -155,6 +158,35 @@ class ReviewJobRunnerTest {
     }
 
     @Test
+    fun `adds a reviewed head to the repository's counters of the day, with its duration and published findings`() {
+        runner().run(context(startedAt = now.minusMillis(1_500))) shouldBe RunStatus.PUBLISHED
+
+        stores.metrics shouldContainExactly
+            listOf(
+                Triple(
+                    7L,
+                    "2026-11-08",
+                    ReviewMetrics(
+                        durationMs = 1_500,
+                        findingsPosted = 1,
+                        findingsSummarized = 0,
+                        bySeverity = mapOf(Severity.MAJOR to 1),
+                        byCategory = mapOf(Category.BUG to 1),
+                    ),
+                ),
+            )
+    }
+
+    @Test
+    fun `counts a push that finds nothing new as a review without findings`() {
+        answer = { provider -> success(provider, emptyList()) }
+
+        runner().run(context(state = PullRequestState(7, 3, lastReviewedSha = "head0"))) shouldBe RunStatus.NOTHING_NEW
+
+        stores.metrics.single().third shouldBe ReviewMetrics(0, 0, 0, emptyMap(), emptyMap())
+    }
+
+    @Test
     fun `never repeats a finding already published on the pull request`() {
         runner().run(context())
         val published = stores.states.getValue(7L to 3)
@@ -194,6 +226,7 @@ class ReviewJobRunnerTest {
         runner().run(context()) shouldBe RunStatus.PUBLISH_REJECTED
 
         stores.states[7L to 3]?.lastReviewedSha.shouldBeNull()
+        stores.metrics.shouldBeEmpty()
     }
 
     @Test
@@ -210,6 +243,7 @@ class ReviewJobRunnerTest {
                 CheckRunTexts.outdated(ReviewLanguage.EN),
             )
         stores.states[7L to 3]?.lastReviewedSha.shouldBeNull()
+        stores.metrics.shouldBeEmpty()
         stores.consumption
             .single()
             .second
@@ -231,6 +265,7 @@ class ReviewJobRunnerTest {
                 CheckRunTexts.unavailable(ReviewLanguage.EN),
             )
         stores.states[7L to 3]?.lastReviewedSha.shouldBeNull()
+        stores.metrics.shouldBeEmpty()
     }
 
     @Test
@@ -253,6 +288,7 @@ class ReviewJobRunnerTest {
         github.checkRuns.shouldBeEmpty()
         called.shouldBeEmpty()
         stores.consumption.shouldBeEmpty()
+        stores.metrics.shouldBeEmpty()
     }
 
     @Test

@@ -9,6 +9,7 @@ import io.github.yassineh04.firstpass.core.store.FindingRecord
 import io.github.yassineh04.firstpass.core.store.InstallationRecord
 import io.github.yassineh04.firstpass.core.store.PullRequestState
 import io.github.yassineh04.firstpass.core.store.RepositoryRecord
+import io.github.yassineh04.firstpass.core.store.ReviewMetrics
 import io.github.yassineh04.firstpass.core.store.ReviewRunRecord
 import io.github.yassineh04.firstpass.core.store.RunStatus
 import io.github.yassineh04.firstpass.core.store.SavedSettings
@@ -118,16 +119,20 @@ class DynamoInstallationStoreTest {
     }
 
     @Test
-    fun `purges a repository with its settings, its copy of the file, states, runs and findings, and nothing else`() {
+    fun `purges a repository with its settings, file copy, states, runs, findings and counters, and nothing else`() {
         val clock = Clock.fixed(T0, ZoneOffset.UTC)
         val settings = DynamoSettingsStore(table)
         val states = DynamoPullRequestStateStore(table, clock)
         val runs = DynamoReviewRunStore(table, clock)
+        val metrics = DynamoMetricsStore(table, clock)
         listOf(sandbox, RepositoryRef(9, "octo/kept", false)).forEach {
             store.addRepository(RepositoryRecord(42, it, enabled = true, consentAt = null))
             settings.save(it.id, SavedSettings(SettingsOverrides(maxComments = 3)))
             settings.recordFile(it.id, FileSettingsSnapshot("main", T0, SettingsOverrides(), emptyList()))
             states.save(PullRequestState(it.id, 1, lastReviewedSha = "head1"))
+            listOf("2026-11-08", "2026-11-09").forEach { day ->
+                metrics.addReview(it.id, day, ReviewMetrics(1_000, 0, 0, emptyMap(), emptyMap()))
+            }
         }
         states.save(PullRequestState(7, 2))
         // 31 findings across two runs: the deletions need more than one batch of 25.
@@ -141,9 +146,11 @@ class DynamoInstallationStoreTest {
         table.items("REPO#7").shouldBeEmpty()
         table.items("RUN#run-a").shouldBeEmpty()
         table.items("RUN#run-b").shouldBeEmpty()
+        table.items("METRICS#7").shouldBeEmpty()
         store.repository(42, 9).shouldNotBeNull()
         table.items("REPO#9") shouldHaveSize 4
         table.items("RUN#run-c") shouldHaveSize 3
+        table.items("METRICS#9") shouldHaveSize 2
     }
 
     @Test

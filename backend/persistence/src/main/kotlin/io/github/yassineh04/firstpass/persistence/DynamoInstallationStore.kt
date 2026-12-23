@@ -69,8 +69,9 @@ class DynamoInstallationStore(
     }
 
     /**
-     * The findings of each run go first, then everything under `REPO#{repoId}`, and the repository
-     * record last: if the purge stops halfway, a replayed job still finds what is left.
+     * The findings of each run go first, then everything under `REPO#{repoId}` and the daily
+     * counters, and the repository record last: if the purge stops halfway, a replayed job still
+     * finds what is left.
      */
     override fun purgeRepository(
         installationId: Long,
@@ -81,10 +82,11 @@ class DynamoInstallationStore(
             data
                 .filter { it.string(Attr.SK).startsWith(Keys.RUN_PREFIX) }
                 .flatMap { table.query(Keys.run(it.string("runId"))) }
+        val counters = table.query(Keys.metrics(repoId))
         table.writeAll(
             items = emptyList(),
             deletions =
-                (findings + data).map { it.key() } + repositoryKey(installationId, repoId),
+                (findings + data + counters).map { it.key() } + repositoryKey(installationId, repoId),
         )
     }
 

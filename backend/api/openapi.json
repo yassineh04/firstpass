@@ -1,6 +1,20 @@
 {
   "components" : {
     "schemas" : {
+      "CategoryCountView" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "BUG", "SECURITY", "PERFORMANCE", "RELIABILITY", "TESTS", "READABILITY", "MAINTAINABILITY" ],
+            "type" : "string"
+          },
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "category", "count" ],
+        "type" : "object"
+      },
       "ConsentView" : {
         "properties" : {
           "at" : {
@@ -172,6 +186,82 @@
         "required" : [ "account", "accountType", "id", "suspended" ],
         "type" : "object"
       },
+      "MetricsDayView" : {
+        "properties" : {
+          "accepted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "day" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "durationMsTotal" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "findingsPosted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "findingsSummarized" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rejected" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reviews" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "accepted", "day", "durationMsTotal", "findingsPosted", "findingsSummarized", "rejected", "reviews" ],
+        "type" : "object"
+      },
+      "MetricsTotalsView" : {
+        "properties" : {
+          "accepted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "byCategory" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryCountView"
+            },
+            "type" : "array"
+          },
+          "bySeverity" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SeverityCountView"
+            },
+            "type" : "array"
+          },
+          "durationMsTotal" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "findingsPosted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "findingsSummarized" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rejected" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reviews" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "accepted", "byCategory", "bySeverity", "durationMsTotal", "findingsPosted", "findingsSummarized", "rejected", "reviews" ],
+        "type" : "object"
+      },
       "Profile" : {
         "properties" : {
           "avatarUrl" : {
@@ -210,6 +300,32 @@
           }
         },
         "required" : [ "calls", "provider", "tokensIn", "tokensOut" ],
+        "type" : "object"
+      },
+      "RepositoryMetricsView" : {
+        "properties" : {
+          "days" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MetricsDayView"
+            },
+            "type" : "array"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "repository" : {
+            "$ref" : "#/components/schemas/RepositoryView"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/MetricsTotalsView"
+          }
+        },
+        "required" : [ "days", "from", "repository", "to", "totals" ],
         "type" : "object"
       },
       "RepositorySettingsView" : {
@@ -403,6 +519,20 @@
           "value" : { }
         },
         "required" : [ "key", "source", "value" ],
+        "type" : "object"
+      },
+      "SeverityCountView" : {
+        "properties" : {
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "severity" : {
+            "enum" : [ "CRITICAL", "MAJOR", "MINOR", "NIT" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "count", "severity" ],
         "type" : "object"
       },
       "SignedIn" : {
@@ -670,6 +800,42 @@
           }
         },
         "tags" : [ "dashboard-controller" ]
+      }
+    },
+    "/api/v1/repos/{repoId}/metrics" : {
+      "get" : {
+        "operationId" : "metrics",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "repoId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "default" : 30,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RepositoryMetricsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "metrics-controller" ]
       }
     },
     "/api/v1/repos/{repoId}/reviews" : {

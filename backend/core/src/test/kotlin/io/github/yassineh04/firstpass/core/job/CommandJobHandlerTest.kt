@@ -51,7 +51,7 @@ class CommandJobHandlerTest {
         stores,
         ReviewJobHandler(
             ReviewJobPreparer(github, stores, stores, stores, stores, quota, clock),
-            ReviewJobRunner(github, listOf(provider), stores, stores, stores, quota, clock, URL),
+            ReviewJobRunner(github, listOf(provider), stores, stores, stores, stores, quota, clock, URL),
         ),
         URL,
     )

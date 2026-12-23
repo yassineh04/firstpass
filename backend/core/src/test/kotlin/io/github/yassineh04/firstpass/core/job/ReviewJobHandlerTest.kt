@@ -28,7 +28,17 @@ class ReviewJobHandlerTest {
     private val handler =
         ReviewJobHandler(
             ReviewJobPreparer(github, stores, stores, stores, stores, quota, clock),
-            ReviewJobRunner(github, listOf(unused), stores, stores, stores, quota, clock, "https://example.org"),
+            ReviewJobRunner(
+                github,
+                listOf(unused),
+                stores,
+                stores,
+                stores,
+                stores,
+                quota,
+                clock,
+                "https://example.org",
+            ),
         )
 
     @Test

@@ -2,6 +2,8 @@ package io.github.yassineh04.firstpass.api.dashboard
 
 import io.github.yassineh04.firstpass.core.dashboard.DashboardService
 import io.github.yassineh04.firstpass.core.dashboard.DashboardStore
+import io.github.yassineh04.firstpass.core.dashboard.MetricsReader
+import io.github.yassineh04.firstpass.core.dashboard.MetricsService
 import io.github.yassineh04.firstpass.core.dashboard.ReviewCounts
 import io.github.yassineh04.firstpass.core.dashboard.ReviewHistoryService
 import io.github.yassineh04.firstpass.core.dashboard.ReviewHistoryStore
@@ -34,4 +36,11 @@ class DashboardConfiguration {
         store: DashboardStore,
         history: ReviewHistoryStore,
     ) = ReviewHistoryService(store, history)
+
+    @Bean
+    fun metricsService(
+        store: DashboardStore,
+        metrics: MetricsReader,
+        clock: Clock,
+    ) = MetricsService(store, metrics, clock)
 }

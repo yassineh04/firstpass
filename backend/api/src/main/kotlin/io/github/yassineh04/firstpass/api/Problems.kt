@@ -36,6 +36,7 @@ object ProblemCodes {
     const val CONSENT_REQUIRED = "consent_required"
     const val INVALID_SETTINGS = "invalid_settings"
     const val INVALID_CURSOR = "invalid_cursor"
+    const val INVALID_DAYS = "invalid_days"
     const val GITHUB_UNAVAILABLE = "github_unavailable"
     const val INTERNAL_ERROR = "internal_error"
 
