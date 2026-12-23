@@ -88,10 +88,11 @@
           "repositories": "Les dépôts où FirstPass est installé, s'ils sont activés, et qui a accepté l'usage d'un dépôt privé, et quand.",
           "settings": "Les réglages enregistrés dans le tableau de bord, et ceux lus dans le fichier .firstpass.yml lors de la dernière revue, sans les valeurs de ses instructions qui ressemblent à des secrets.",
           "counts": "Le nombre de revues et d'appels à l'IA de chaque jour, pour les limites quotidiennes.",
+          "metrics": "Pour chaque dépôt et chaque jour, pendant 120 jours : le nombre de revues et leur durée, et le nombre de findings, par sévérité et par catégorie. Ces comptes servent à mesurer l'utilité des revues.",
           "sessions": "Les sessions de connexion, pendant une heure. Votre jeton GitHub sert pendant la connexion, puis il est abandonné : il n'est jamais stocké."
         },
         "never": "FirstPass ne stocke jamais les diffs ni ce qu'il envoie à l'IA, et ses journaux ne contiennent pas de code. Les journaux sont gardés 7 jours.",
-        "deletion": "Quand FirstPass est désinstallé ou perd l'accès à un dépôt, les données de ce dépôt sont supprimées, revues et findings compris."
+        "deletion": "Quand FirstPass est désinstallé ou perd l'accès à un dépôt, les données de ce dépôt sont supprimées, revues, findings et comptes quotidiens compris."
       },
       "limits": {
         "heading": "Limites connues",

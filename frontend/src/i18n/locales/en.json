@@ -88,10 +88,11 @@
           "repositories": "The repositories where FirstPass is installed, whether each one is on, and who accepted the use of a private repository, and when.",
           "settings": "The settings saved in the dashboard, and those read from the .firstpass.yml file at the last review, with values that look like secrets removed from its instructions.",
           "counts": "The number of reviews and AI calls of each day, for the daily limits.",
+          "metrics": "For each repository and day, for 120 days: how many reviews ran and how long they took, and how many findings they had, by severity and category. These counts help measure how useful the reviews are.",
           "sessions": "Sign-in sessions, for one hour. Your GitHub token is used during the sign-in, then dropped: it is never stored."
         },
         "never": "FirstPass never stores diffs or what it sends to the AI, and its logs contain no code. Logs are kept for 7 days.",
-        "deletion": "When FirstPass is uninstalled or loses access to a repository, the data of that repository is deleted, its reviews and findings included."
+        "deletion": "When FirstPass is uninstalled or loses access to a repository, the data of that repository is deleted, its reviews, findings and daily counts included."
       },
       "limits": {
         "heading": "Known limits",
