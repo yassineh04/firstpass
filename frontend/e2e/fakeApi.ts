@@ -75,6 +75,7 @@ export async function fakeSignIn(page: Page, dashboard: string, login = 'octocat
 export const repositories = {
   api: {
     id: 201,
+    installationId: 101,
     fullName: 'octo-org/api',
     private: false,
     enabled: true,
@@ -83,6 +84,7 @@ export const repositories = {
   },
   secret: {
     id: 202,
+    installationId: 101,
     fullName: 'octo-org/secret-sauce',
     private: true,
     enabled: false,
@@ -91,12 +93,68 @@ export const repositories = {
   },
   docs: {
     id: 203,
+    installationId: 101,
     fullName: 'octo-org/docs',
     private: false,
     enabled: false,
     permission: 'READ',
     consent: null,
   },
+}
+
+/**
+ * The metrics of the last `days` UTC days, ending today: two reviews every fifth day, each with
+ * four findings, one of them accepted.
+ */
+function metricsOf(days: number) {
+  const today = Date.parse(new Date().toISOString().slice(0, 10))
+  const series = Array.from({ length: days }, (_, index) => {
+    const active = index % 5 === 2
+    return {
+      day: new Date(today - (days - 1 - index) * 86_400_000).toISOString().slice(0, 10),
+      reviews: active ? 2 : 0,
+      durationMsTotal: active ? 76_000 : 0,
+      findingsPosted: active ? 3 : 0,
+      findingsSummarized: active ? 1 : 0,
+      accepted: active ? 1 : 0,
+      rejected: 0,
+    }
+  })
+  const sum = (key: Exclude<keyof (typeof series)[number], 'day'>) =>
+    series.reduce((total, day) => total + day[key], 0)
+  const findings = sum('findingsPosted') + sum('findingsSummarized')
+  const critical = Math.min(1, findings)
+  const nit = Math.min(2, findings - critical)
+  const major = Math.floor((findings - critical - nit) / 2)
+  const minor = findings - critical - nit - major
+  return {
+    from: series[0]?.day,
+    to: series[series.length - 1]?.day,
+    days: series,
+    totals: {
+      reviews: sum('reviews'),
+      durationMsTotal: sum('durationMsTotal'),
+      findingsPosted: sum('findingsPosted'),
+      findingsSummarized: sum('findingsSummarized'),
+      accepted: sum('accepted'),
+      rejected: sum('rejected'),
+      bySeverity: [
+        { severity: 'CRITICAL', count: critical },
+        { severity: 'MAJOR', count: major },
+        { severity: 'MINOR', count: minor },
+        { severity: 'NIT', count: nit },
+      ],
+      byCategory: [
+        { category: 'BUG', count: critical + major },
+        { category: 'SECURITY', count: 0 },
+        { category: 'PERFORMANCE', count: 0 },
+        { category: 'RELIABILITY', count: 0 },
+        { category: 'TESTS', count: nit },
+        { category: 'READABILITY', count: minor },
+        { category: 'MAINTAINABILITY', count: 0 },
+      ],
+    },
+  }
 }
 
 /** What the dashboard sent to change a repository: its id and the JSON body. */
@@ -234,6 +292,14 @@ export async function fakeDashboard(
         ],
       },
     })),
+  )
+
+  await page.route(
+    `${API}/repos/201/metrics**`,
+    withPreflight(dashboard, (route) => {
+      const days = Number(new URL(route.request().url()).searchParams.get('days') ?? 30)
+      return { status: 200, json: { repository: api, ...metricsOf(days) } }
+    }),
   )
 
   const saves: unknown[] = []

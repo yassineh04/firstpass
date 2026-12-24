@@ -11,7 +11,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import SeverityBadge from '@/components/SeverityBadge.vue'
 import { useApi } from '@/composables/useApi'
-import { formatDateTime, formatNumber } from '@/format'
+import { formatDateTime, formatNumber, formatSeconds } from '@/format'
 import { useReposStore } from '@/stores/repos'
 
 const { t, locale } = useI18n()
@@ -54,10 +54,6 @@ function lines(finding: Finding): string {
   return finding.startLine && finding.startLine !== finding.line
     ? t('pages.review.lines', { start: finding.startLine, end: finding.line })
     : t('pages.review.line', { line: finding.line })
-}
-
-function seconds(durationMs: number): string {
-  return formatNumber(Math.round(durationMs / 100) / 10, locale.value)
 }
 </script>
 
@@ -107,7 +103,9 @@ function seconds(durationMs: number): string {
       <dt class="font-medium">{{ t('pages.review.started') }}</dt>
       <dd>
         {{ formatDateTime(detail.review.startedAt, locale) }}
-        {{ t('pages.review.duration', { seconds: seconds(detail.review.durationMs) }) }}
+        {{
+          t('pages.review.duration', { seconds: formatSeconds(detail.review.durationMs, locale) })
+        }}
       </dd>
       <dt class="font-medium">{{ t('pages.review.files') }}</dt>
       <dd>

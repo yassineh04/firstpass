@@ -15,6 +15,11 @@ export type ReviewPage = Schemas['ReviewPageView']
 export type ReviewDetail = Schemas['ReviewDetailView']
 export type Finding = Schemas['FindingView']
 export type Severity = Finding['severity']
+export type Category = Finding['category']
+
+export type RepositoryMetrics = Schemas['RepositoryMetricsView']
+export type MetricsDay = Schemas['MetricsDayView']
+export type MetricsTotals = Schemas['MetricsTotalsView']
 
 export type RepositorySettings = Schemas['RepositorySettingsView']
 export type Setting = Schemas['SettingView']

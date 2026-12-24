@@ -382,6 +382,8 @@ export interface components {
             fullName: string;
             /** Format: int64 */
             id: number;
+            /** Format: int64 */
+            installationId: number;
             /** @enum {string} */
             permission: "ADMIN" | "WRITE" | "READ";
             private: boolean;

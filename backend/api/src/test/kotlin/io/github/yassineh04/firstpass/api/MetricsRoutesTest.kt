@@ -68,6 +68,7 @@ class MetricsRoutesTest : ApiTest() {
         val body = body(response.contentAsString)
         body.path("repository").path("fullName").asString() shouldBe "octo/app"
         body.path("repository").path("permission").asString() shouldBe "READ"
+        body.path("repository").path("installationId").asLong() shouldBe 42
         body.path("from").asString() shouldBe today.minusDays(29).toString()
         body.path("to").asString() shouldBe today.toString()
         body.path("days").size() shouldBe 30
