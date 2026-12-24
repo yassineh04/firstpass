@@ -12,6 +12,9 @@
     "yes": "Yes",
     "no": "No"
   },
+  "charts": {
+    "showTable": "Show the data of “{title}” as a table"
+  },
   "language": {
     "label": "Language",
     "names": {
@@ -178,7 +181,8 @@
       "tabs": {
         "label": "Repository sections",
         "reviews": "Reviews",
-        "settings": "Settings"
+        "settings": "Settings",
+        "metrics": "Metrics"
       },
       "reviews": {
         "loading": "Loading the reviews…",
@@ -244,6 +248,59 @@
           "patterns": "Enter valid patterns, one per line, such as docs/**.",
           "invalid": "This value is not accepted."
         }
+      },
+      "metrics": {
+        "loading": "Loading the metrics…",
+        "today": {
+          "title": "Today",
+          "shared": "The daily limit counts the reviews of every repository of {account}."
+        },
+        "activity": {
+          "title": "Activity",
+          "period": "Period",
+          "weeks": "Last {weeks} weeks",
+          "span": "From {from} to {to}, in UTC days."
+        },
+        "empty": {
+          "title": "No review in these {weeks} weeks",
+          "body": "The charts appear once FirstPass has reviewed a pull request of this repository. Daily counts are kept for 120 days."
+        },
+        "figures": {
+          "reviews": "Reviews",
+          "duration": "Average duration",
+          "seconds": "{seconds} s",
+          "findings": "Findings",
+          "acceptance": "Acceptance rate",
+          "acceptanceDetail": "{accepted} accepted, {rejected} rejected",
+          "noFeedback": "No feedback yet"
+        },
+        "weekly": {
+          "title": "Reviews per week",
+          "summary": "One review over these {weeks} weeks, in the week of {week}. | {count} reviews over these {weeks} weeks; the busiest week, {week}, had {most}.",
+          "columns": {
+            "week": "Week",
+            "reviews": "Reviews",
+            "duration": "Average duration",
+            "posted": "Findings as comments",
+            "summarized": "Findings in the summary",
+            "accepted": "Accepted",
+            "rejected": "Rejected"
+          },
+          "noReview": "No review"
+        },
+        "severities": {
+          "title": "Findings by severity",
+          "summary": "One finding, of severity {name}. | {count} findings; the most frequent severity is {name}, with {most}.",
+          "column": "Severity"
+        },
+        "categories": {
+          "title": "Findings by category",
+          "summary": "One finding, about {name}. | {count} findings; the most frequent category is {name}, with {most}.",
+          "column": "Category"
+        },
+        "findingsColumn": "Findings",
+        "shareColumn": "Share",
+        "noFindings": "No findings in these weeks, so there is no chart of severities or categories."
       }
     },
     "review": {

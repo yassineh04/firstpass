@@ -38,6 +38,38 @@ test.describe('a repository', () => {
     await expect(page.getByRole('tabpanel', { name: 'Reviews' })).toContainText('Pull request #12')
   })
 
+  test('the metrics tab shows the quota, charts in words, and their tables on demand', async ({
+    page,
+    baseURL,
+  }) => {
+    await fakeDashboard(page, baseURL ?? '')
+    await page.goto('/#/repos/201')
+    const metricsTab = page.getByRole('tab', { name: 'Metrics' })
+    await metricsTab.click()
+
+    await expect(page).toHaveURL(/\/#\/repos\/201\/metrics$/)
+    const panel = page.getByRole('tabpanel', { name: 'Metrics' })
+    await expect(panel).toContainText('Reviews today: 3 of 20.')
+    await expect(panel.getByRole('heading', { level: 3 })).toHaveText([
+      'Reviews per week',
+      'Findings by severity',
+      'Findings by category',
+    ])
+    await expect(panel.getByText(/^\d+ reviews over these 4 weeks; the busiest week/)).toBeVisible()
+    await expect(panel.getByRole('table')).toHaveCount(0)
+
+    // The table opens from the keyboard, under the summary of its chart.
+    const toggle = panel.getByText('Show the data of “Reviews per week” as a table')
+    await toggle.focus()
+    await page.keyboard.press('Enter')
+    const weekly = panel.getByRole('table', { name: 'Reviews per week' })
+    await expect(weekly.getByRole('row')).toHaveCount(5)
+
+    await panel.getByRole('radio', { name: 'Last 12 weeks' }).check()
+    await expect(weekly.getByRole('row')).toHaveCount(13)
+    await expect(panel.getByText(/^\d+ reviews over these 12 weeks/)).toBeVisible()
+  })
+
   test('loads more reviews, with the focus on the first new one, then says the list ends', async ({
     page,
     baseURL,

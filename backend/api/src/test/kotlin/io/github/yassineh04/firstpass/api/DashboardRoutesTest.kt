@@ -68,6 +68,7 @@ class DashboardRoutesTest : ApiTest() {
             listOf("ADMIN", "READ", "ADMIN")
         repositories[2].let {
             it.path("id").asLong() shouldBe 8
+            it.path("installationId").asLong() shouldBe 42
             it.path("private").asBoolean() shouldBe true
             it.path("enabled").asBoolean() shouldBe false
             it.path("consent").isNull shouldBe true

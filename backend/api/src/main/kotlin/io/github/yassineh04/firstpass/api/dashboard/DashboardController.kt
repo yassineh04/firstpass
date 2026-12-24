@@ -38,9 +38,13 @@ data class ConsentView(
     val at: Instant,
 )
 
-/** A repository as the signed-in user sees it, with their permission on it. */
+/**
+ * A repository as the signed-in user sees it, with their permission on it. [installationId] names the
+ * installation it came through, whose daily quota its reviews use.
+ */
 data class RepositoryView(
     val id: Long,
+    val installationId: Long,
     val fullName: String,
     val private: Boolean,
     val enabled: Boolean,
@@ -53,6 +57,7 @@ data class RepositoryView(
             val consent = record.consentAt?.let { ConsentView(record.consentBy.orEmpty(), it) }
             return RepositoryView(
                 id = record.repository.id,
+                installationId = record.installationId,
                 fullName = record.repository.fullName,
                 private = record.repository.private,
                 enabled = record.enabled,

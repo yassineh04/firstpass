@@ -12,6 +12,9 @@
     "yes": "Oui",
     "no": "Non"
   },
+  "charts": {
+    "showTable": "Afficher les données de « {title} » dans un tableau"
+  },
   "language": {
     "label": "Langue",
     "names": {
@@ -178,7 +181,8 @@
       "tabs": {
         "label": "Sections du dépôt",
         "reviews": "Revues",
-        "settings": "Réglages"
+        "settings": "Réglages",
+        "metrics": "Métriques"
       },
       "reviews": {
         "loading": "Chargement des revues…",
@@ -244,6 +248,59 @@
           "patterns": "Saisissez des motifs valides, un par ligne, comme docs/**.",
           "invalid": "Cette valeur n'est pas acceptée."
         }
+      },
+      "metrics": {
+        "loading": "Chargement des métriques…",
+        "today": {
+          "title": "Aujourd'hui",
+          "shared": "La limite quotidienne compte les revues de tous les dépôts de {account}."
+        },
+        "activity": {
+          "title": "Activité",
+          "period": "Période",
+          "weeks": "{weeks} dernières semaines",
+          "span": "Du {from} au {to}, en jours UTC."
+        },
+        "empty": {
+          "title": "Aucune revue en {weeks} semaines",
+          "body": "Les graphiques apparaissent dès que FirstPass a relu une pull request de ce dépôt. Les comptes quotidiens sont gardés 120 jours."
+        },
+        "figures": {
+          "reviews": "Revues",
+          "duration": "Durée moyenne",
+          "seconds": "{seconds} s",
+          "findings": "Findings",
+          "acceptance": "Taux d'acceptation",
+          "acceptanceDetail": "{accepted} acceptés, {rejected} rejetés",
+          "noFeedback": "Aucun retour pour l'instant"
+        },
+        "weekly": {
+          "title": "Revues par semaine",
+          "summary": "Une revue en {weeks} semaines, dans la semaine du {week}. | {count} revues en {weeks} semaines ; la semaine la plus chargée, {week}, en compte {most}.",
+          "columns": {
+            "week": "Semaine",
+            "reviews": "Revues",
+            "duration": "Durée moyenne",
+            "posted": "Findings en commentaires",
+            "summarized": "Findings dans le résumé",
+            "accepted": "Acceptés",
+            "rejected": "Rejetés"
+          },
+          "noReview": "Aucune revue"
+        },
+        "severities": {
+          "title": "Findings par sévérité",
+          "summary": "Un finding, de sévérité {name}. | {count} findings ; la sévérité la plus fréquente est {name}, avec {most}.",
+          "column": "Sévérité"
+        },
+        "categories": {
+          "title": "Findings par catégorie",
+          "summary": "Un finding, de catégorie {name}. | {count} findings ; la catégorie la plus fréquente est {name}, avec {most}.",
+          "column": "Catégorie"
+        },
+        "findingsColumn": "Findings",
+        "shareColumn": "Part",
+        "noFindings": "Aucun finding en ces semaines : pas de graphique des sévérités ni des catégories."
       }
     },
     "review": {

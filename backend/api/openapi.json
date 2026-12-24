@@ -392,6 +392,10 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "installationId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "permission" : {
             "enum" : [ "ADMIN", "WRITE", "READ" ],
             "type" : "string"
@@ -400,7 +404,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "enabled", "fullName", "id", "permission", "private" ],
+        "required" : [ "enabled", "fullName", "id", "installationId", "permission", "private" ],
         "type" : "object"
       },
       "ReviewDetailView" : {

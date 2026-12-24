@@ -3,7 +3,9 @@ import { vi } from 'vitest'
 import type {
   Finding,
   Installation,
+  MetricsDay,
   Repository,
+  RepositoryMetrics,
   RepositorySettings,
   Review,
   Usage,
@@ -52,6 +54,7 @@ export function installation(overrides: Partial<Installation> = {}): Installatio
 export function repository(overrides: Partial<Repository> = {}): Repository {
   return {
     id: 201,
+    installationId: 101,
     fullName: 'octo-org/api',
     private: false,
     enabled: false,
@@ -159,6 +162,81 @@ export function settingsView(overrides: Partial<RepositorySettings> = {}): Repos
     updatedBy: null,
     updatedAt: null,
     file: null,
+    ...overrides,
+  }
+}
+
+/** `count` UTC days in a row from `from`, idle except for the counts given by day. */
+export function metricsDays(
+  from: string,
+  count: number,
+  activity: Record<string, Partial<Omit<MetricsDay, 'day'>>> = {},
+): MetricsDay[] {
+  return Array.from({ length: count }, (_, index) => {
+    const day = new Date(Date.parse(from) + index * 86_400_000).toISOString().slice(0, 10)
+    return {
+      day,
+      reviews: 0,
+      durationMsTotal: 0,
+      findingsPosted: 0,
+      findingsSummarized: 0,
+      accepted: 0,
+      rejected: 0,
+      ...activity[day],
+    }
+  })
+}
+
+/**
+ * What GET /repos/201/metrics?days=28 answers on 2026-12-23: six reviews over four weeks, the
+ * second week idle, with nine findings.
+ */
+export function metricsView(overrides: Partial<RepositoryMetrics> = {}): RepositoryMetrics {
+  return {
+    repository: repository(),
+    from: '2026-11-26',
+    to: '2026-12-23',
+    days: metricsDays('2026-11-26', 28, {
+      '2026-11-29': { reviews: 1, durationMsTotal: 30_000, findingsPosted: 2 },
+      '2026-12-10': {
+        reviews: 3,
+        durationMsTotal: 120_000,
+        findingsPosted: 4,
+        findingsSummarized: 1,
+        accepted: 2,
+        rejected: 1,
+      },
+      '2026-12-20': {
+        reviews: 2,
+        durationMsTotal: 80_000,
+        findingsPosted: 1,
+        findingsSummarized: 1,
+        accepted: 1,
+      },
+    }),
+    totals: {
+      reviews: 6,
+      durationMsTotal: 230_000,
+      findingsPosted: 7,
+      findingsSummarized: 2,
+      accepted: 3,
+      rejected: 1,
+      bySeverity: [
+        { severity: 'CRITICAL', count: 1 },
+        { severity: 'MAJOR', count: 3 },
+        { severity: 'MINOR', count: 4 },
+        { severity: 'NIT', count: 1 },
+      ],
+      byCategory: [
+        { category: 'BUG', count: 3 },
+        { category: 'SECURITY', count: 1 },
+        { category: 'PERFORMANCE', count: 0 },
+        { category: 'RELIABILITY', count: 0 },
+        { category: 'TESTS', count: 2 },
+        { category: 'READABILITY', count: 3 },
+        { category: 'MAINTAINABILITY', count: 0 },
+      ],
+    },
     ...overrides,
   }
 }

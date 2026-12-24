@@ -13,6 +13,7 @@ const pages = [
   { name: 'preferences', path: '/#/settings', heading: 'Preferences' },
   { name: 'repository reviews', path: '/#/repos/201', heading: 'octo-org/api' },
   { name: 'repository settings', path: '/#/repos/201/settings', heading: 'octo-org/api' },
+  { name: 'repository metrics', path: '/#/repos/201/metrics', heading: 'octo-org/api' },
   { name: 'review detail', path: '/#/reviews/run-1', heading: 'Review of pull request #12' },
   { name: 'not found', path: '/#/does-not-exist', heading: 'Page not found' },
 ]
@@ -143,3 +144,26 @@ test('a dark theme chosen on a light system has no WCAG 2.1 AA violations', asyn
 
   expect(results.violations).toEqual([])
 })
+
+for (const [screen, viewport] of [
+  ['phone', PHONE],
+  ['laptop', LAPTOP],
+] as const) {
+  test(`the metrics with every table open have no WCAG 2.1 AA violations on a ${screen} screen`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.setViewportSize(viewport)
+    await open(page, baseURL, '/#/repos/201/metrics', 'octo-org/api')
+    // axe skips what a closed disclosure hides: open every table first.
+    for (const toggle of await page.getByText(/^Show the data of/).all()) {
+      await toggle.click()
+    }
+    await expect(page.locator('details[open]')).toHaveCount(3)
+
+    const results = await new AxeBuilder({ page }).withTags(WCAG_21_AA).analyze()
+
+    expect(results.violations).toEqual([])
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+  })
+}

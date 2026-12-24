@@ -62,6 +62,11 @@ export const routes: RouteRecordRaw[] = [
         name: 'repository-settings',
         component: () => import('@/pages/RepositorySettingsTab.vue'),
       },
+      {
+        path: 'metrics',
+        name: 'repository-metrics',
+        component: () => import('@/pages/RepositoryMetricsTab.vue'),
+      },
     ],
   },
   {

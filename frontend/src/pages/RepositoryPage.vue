@@ -27,6 +27,11 @@ const tabs = computed<AppTab[]>(() => {
       label: t('pages.repository.tabs.settings'),
       to: { name: 'repository-settings', params },
     },
+    {
+      name: 'repository-metrics',
+      label: t('pages.repository.tabs.metrics'),
+      to: { name: 'repository-metrics', params },
+    },
   ]
 })
 </script>
