@@ -1,6 +1,7 @@
 package io.github.yassineh04.firstpass.worker
 
 import io.github.yassineh04.firstpass.core.job.CommandJobHandler
+import io.github.yassineh04.firstpass.core.job.FeedbackCollector
 import io.github.yassineh04.firstpass.core.job.InstallationJobHandler
 import io.github.yassineh04.firstpass.core.job.JobHandler
 import io.github.yassineh04.firstpass.core.job.PullRequestClosedHandler
@@ -12,11 +13,13 @@ import io.github.yassineh04.firstpass.core.quota.QuotaPolicy
 import io.github.yassineh04.firstpass.core.review.ReviewProvider
 import io.github.yassineh04.firstpass.github.AppCredentials
 import io.github.yassineh04.firstpass.github.GitHubAppClient
+import io.github.yassineh04.firstpass.github.GitHubFeedbackClient
 import io.github.yassineh04.firstpass.github.GitHubHttp
 import io.github.yassineh04.firstpass.github.GitHubRestClient
 import io.github.yassineh04.firstpass.github.InstallationTokens
 import io.github.yassineh04.firstpass.github.PrivateKeys
 import io.github.yassineh04.firstpass.llm.ProviderChain
+import io.github.yassineh04.firstpass.persistence.DynamoFeedbackStore
 import io.github.yassineh04.firstpass.persistence.DynamoInstallationStore
 import io.github.yassineh04.firstpass.persistence.DynamoMetricsStore
 import io.github.yassineh04.firstpass.persistence.DynamoPullRequestStateStore
@@ -89,6 +92,7 @@ object WorkerFactory {
         val quota = QuotaPolicy(QuotaLimits(), clock)
         val transparency = optional("FIRSTPASS_TRANSPARENCY_URL") ?: DEFAULT_TRANSPARENCY_URL
         val settingsStore = DynamoSettingsStore(table)
+        val metrics = DynamoMetricsStore(table, clock)
         val reviews =
             ReviewJobHandler(
                 ReviewJobPreparer(github, installations, states, settingsStore, usage, quota, clock),
@@ -98,7 +102,7 @@ object WorkerFactory {
                     states,
                     DynamoReviewRunStore(table, clock),
                     usage,
-                    DynamoMetricsStore(table, clock),
+                    metrics,
                     quota,
                     clock,
                     transparency,
@@ -106,8 +110,10 @@ object WorkerFactory {
             )
         val installationJobs = InstallationJobHandler(installations)
         val commands = CommandJobHandler(github, installations, states, settingsStore, reviews, transparency)
+        val feedbackStore = DynamoFeedbackStore(table, clock)
+        val feedback = FeedbackCollector(installations, feedbackStore, GitHubFeedbackClient(http, tokens), metrics)
         return Worker(
-            jobs = JobHandler(reviews, installationJobs, PullRequestClosedHandler(states), commands),
+            jobs = JobHandler(reviews, installationJobs, PullRequestClosedHandler(states, feedback), commands),
             apps = GitHubAppClient(http, credentials, tokens, clock),
             installations = installationJobs,
         )

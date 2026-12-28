@@ -147,6 +147,27 @@ class LocalAppTest {
     }
 
     @Test
+    fun `reads the feedback on the review's comment when the pull request closes, and counts it on the review's day`() {
+        send(payload, WebhookSignature.header(WebhookSecret(SECRET), payload)).statusCode() shouldBe 202
+        app.awaitIdle(Duration.ofSeconds(30))
+        val closed = String(payload).replace("\"opened\"", "\"closed\"").toByteArray()
+
+        val signature = WebhookSignature.header(WebhookSecret(SECRET), closed)
+        send(closed, signature, delivery = "delivery-local-3").statusCode() shouldBe 202
+        app.awaitIdle(Duration.ofSeconds(30))
+
+        github.verify(postRequestedFor(urlEqualTo("/graphql")))
+        val finding = items("RUN#delivery-local-1").single { it.getValue("sk").s().startsWith("FINDING#") }
+        finding.getValue("commentId").n() shouldBe "900"
+        finding.getValue("feedback").s() shouldBe "accepted"
+        val counters = items("METRICS#7").single()
+        counters.getValue("accepted").n() shouldBe "1"
+        counters.getValue("rejected").n() shouldBe "0"
+        logs.joinToString("\n") shouldContain
+            "closing of octo/sandbox#3: ClosingRecorded(known=true, feedbackChanged=1)"
+    }
+
+    @Test
     fun `pauses a pull request when someone who can push writes the command, and says so on it`() {
         val comment =
             """
@@ -204,6 +225,15 @@ class LocalAppTest {
         return http.send(request, HttpResponse.BodyHandlers.ofString())
     }
 
+    private fun items(pk: String) =
+        DynamoLocal.client
+            .query {
+                it
+                    .tableName(table)
+                    .keyConditionExpression("pk = :pk")
+                    .expressionAttributeValues(mapOf(":pk" to AttributeValue.fromS(pk)))
+            }.items()
+
     private fun fetch(path: String): HttpResponse<String> =
         http.send(
             HttpRequest.newBuilder(URI.create("http://127.0.0.1:${app.port}$path")).build(),
@@ -254,6 +284,17 @@ class LocalAppTest {
         github.stubFor(post("$repo/check-runs").willReturn(json("""{"id": 100}""", 201)))
         github.stubFor(get(urlPathEqualTo("$repo/pulls/3/files")).willReturn(json(files)))
         github.stubFor(post("$repo/pulls/3/reviews").willReturn(json("""{"id": 1}""")))
+        val reviewComments =
+            """[{"id": 900, "pull_request_review_id": 1, "path": "src/A.kt", "line": 2, "start_line": null,
+               "body": "Unused value", "html_url": "https://github.com/octo/sandbox/pull/3#discussion_r900"}]"""
+        github.stubFor(get(urlPathEqualTo("$repo/pulls/3/reviews/1/comments")).willReturn(json(reviewComments)))
+        val comments = """[{"id": 900, "reactions": {"total_count": 1, "+1": 1, "-1": 0}}]"""
+        github.stubFor(get(urlPathEqualTo("$repo/pulls/3/comments")).willReturn(json(comments)))
+        val threads =
+            """{"data": {"repository": {"pullRequest": {"reviewThreads": {
+               "pageInfo": {"hasNextPage": false, "endCursor": null},
+               "nodes": [{"isResolved": false, "comments": {"nodes": [{"fullDatabaseId": "900"}]}}]}}}}}"""
+        github.stubFor(post("/graphql").willReturn(json(threads)))
         github.stubFor(patch(urlEqualTo("$repo/check-runs/100")).willReturn(json("""{"id": 100}""")))
         github.stubFor(
             get("$repo/collaborators/octocat/permission").willReturn(json("""{"permission": "write"}""")),

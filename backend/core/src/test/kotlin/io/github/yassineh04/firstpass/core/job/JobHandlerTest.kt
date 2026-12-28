@@ -41,7 +41,7 @@ class JobHandlerTest {
         JobHandler(
             reviews,
             InstallationJobHandler(stores),
-            PullRequestClosedHandler(stores),
+            PullRequestClosedHandler(stores, FeedbackCollector(stores, stores, { _, _, _ -> emptyMap() }, stores)),
             CommandJobHandler(github, stores, stores, stores, reviews, "https://example.org"),
         )
 
@@ -51,7 +51,7 @@ class JobHandlerTest {
         handler.handle(reviewJob()) shouldBe JobOutcome.Reviewed(ReviewJobResult.Stopped(StopReason.PAUSED))
 
         val closing = Job.PullRequestClosed("delivery-2", RECEIVED_AT, 42, SANDBOX, pullRequest = 3, merged = false)
-        handler.handle(closing) shouldBe JobOutcome.ClosingRecorded(known = true)
+        handler.handle(closing) shouldBe JobOutcome.ClosingRecorded(known = true, feedbackChanged = 0)
 
         val removal =
             Job.Installation(

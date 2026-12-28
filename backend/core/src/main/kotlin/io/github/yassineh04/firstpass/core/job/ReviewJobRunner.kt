@@ -35,8 +35,9 @@ import java.time.Duration
 /**
  * The second half of a review job: the changed files, the review itself, a last check that the
  * head did not move, one COMMENT review, the end of the check run and the records. A reviewed head
- * is then added to the repository's counters of the day, last: if that write fails, the replayed job
- * of a push finds its head already reviewed and stops, so a review may go uncounted but not twice.
+ * is then added to the repository's counters of the UTC day the review started, last: if that write
+ * fails, the replayed job of a push finds its head already reviewed and stops, so a review may go
+ * uncounted but not twice.
  *
  * A later push reviews only the hunks changed since the last reviewed commit. When it finds
  * nothing new, it publishes no review, only the check run: each push must not add an empty review.
@@ -78,7 +79,7 @@ class ReviewJobRunner(
                     boundaries,
                 ).review(request)
         ) {
-            is ReviewOutcome.QuotaExceeded -> refuse(context, outcome.reason, day)
+            is ReviewOutcome.QuotaExceeded -> refuse(context, outcome.reason)
             is ReviewOutcome.Completed -> finish(context, Review(scope, outcome.report, available = true), day)
             is ReviewOutcome.Unavailable -> finish(context, Review(scope, outcome.report, available = false), day)
         }
@@ -111,10 +112,9 @@ class ReviewJobRunner(
     private fun refuse(
         context: ReviewContext,
         reason: QuotaReason,
-        day: String,
     ): RunStatus {
         refusal.notify(context.job, context.state, context.settings.language, reason, context.checkRunId)
-        record(context, RunStatus.QUOTA_REACHED, review = null, published = null, day)
+        record(context, RunStatus.QUOTA_REACHED, review = null, published = null)
         return RunStatus.QUOTA_REACHED
     }
 
@@ -137,7 +137,7 @@ class ReviewJobRunner(
         val head = github.pullRequest(job.installationId, job.repository, job.pullRequest).headSha
         if (head != job.headSha) {
             conclude(context, CheckConclusion.NEUTRAL, CheckRunTexts.outdated(context.settings.language))
-            record(context, RunStatus.OUTDATED, review, published = null, day)
+            record(context, RunStatus.OUTDATED, review, published = null)
             return RunStatus.OUTDATED
         }
         val published =
@@ -159,7 +159,7 @@ class ReviewJobRunner(
             }
         conclude(context, review, published, status)
         remember(context, review, published, status)
-        record(context, status, review, published?.takeIf { it.accepted }, day)
+        record(context, status, review, published?.takeIf { it.accepted })
         return status
     }
 
@@ -248,7 +248,6 @@ class ReviewJobRunner(
         status: RunStatus,
         review: Review?,
         published: Published?,
-        day: String,
     ) {
         val job: Job.Review = context.job
         val skipped = review?.report?.skipped?.size ?: 0
@@ -271,12 +270,15 @@ class ReviewJobRunner(
                 findingsPosted = inline.size,
                 findingsSummarized = summary.size,
             )
+        // The inline findings come first, in the order of their comments.
+        val comments = published?.comments.orEmpty()
         val findings =
             inline.map { true to it }.plus(summary.map { false to it }).mapIndexed { index, (isInline, finding) ->
-                FindingRecord(job.deliveryId, index, finding, isInline)
+                val comment = comments.getOrNull(index)
+                FindingRecord(job.deliveryId, index, finding, isInline, comment?.id, comment?.url)
             }
         runs.save(run, findings)
-        ReviewMetrics.of(run, findings)?.let { metrics.addReview(run.repoId, day, it) }
+        ReviewMetrics.of(run, findings)?.let { metrics.addReview(run.repoId, run.day.toString(), it) }
     }
 
     private companion object {

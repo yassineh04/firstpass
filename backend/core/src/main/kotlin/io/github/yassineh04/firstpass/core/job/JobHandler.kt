@@ -16,9 +16,13 @@ sealed interface JobOutcome {
         val repositories: Int,
     ) : JobOutcome
 
-    /** [known] is false when FirstPass remembered nothing about the pull request. */
+    /**
+     * [known] is false when FirstPass remembered nothing about the pull request; [feedbackChanged]
+     * counts the comments whose feedback changed.
+     */
     data class ClosingRecorded(
         val known: Boolean,
+        val feedbackChanged: Int,
     ) : JobOutcome
 
     data class CommandHandled(
@@ -38,7 +42,7 @@ class JobHandler(
         when (job) {
             is Job.Review -> JobOutcome.Reviewed(reviews.handle(job))
             is Job.Installation -> JobOutcome.InstallationUpdated(job.change, installations.handle(job))
-            is Job.PullRequestClosed -> JobOutcome.ClosingRecorded(closings.handle(job))
+            is Job.PullRequestClosed -> closings.handle(job)
             is Job.Command -> JobOutcome.CommandHandled(job.command, commands.handle(job))
         }
 }

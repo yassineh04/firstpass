@@ -80,6 +80,28 @@ class DynamoMetricsStoreTest {
     }
 
     @Test
+    fun `adds the feedback of comments to the day of their review, and takes back a feedback that changed`() {
+        store.addReview(7, "2026-11-09", oneBug)
+
+        store.addFeedback(7, "2026-11-09", accepted = 2, rejected = 1)
+        store.addFeedback(7, "2026-11-09", accepted = -1, rejected = 1)
+
+        val counted = store.days(7, day, day).single()
+        counted.reviews shouldBe 1
+        counted.accepted shouldBe 1
+        counted.rejected shouldBe 2
+    }
+
+    @Test
+    fun `gives a day that only feedback created the expiry of that day`() {
+        store.addFeedback(7, "2026-11-09", accepted = 1, rejected = 0)
+
+        table.items("METRICS#7").single().long("expiresAt") shouldBe
+            day.plusDays(120).atStartOfDay().toEpochSecond(ZoneOffset.UTC)
+        store.days(7, day, day) shouldBe listOf(DailyMetrics(day, accepted = 1))
+    }
+
+    @Test
     fun `loses no review when several jobs add to the same new day at once`() {
         val pool = Executors.newFixedThreadPool(8)
         try {

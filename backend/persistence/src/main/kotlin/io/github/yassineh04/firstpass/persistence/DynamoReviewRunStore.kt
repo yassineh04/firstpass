@@ -4,6 +4,7 @@ import io.github.yassineh04.firstpass.core.dashboard.ReviewHistoryStore
 import io.github.yassineh04.firstpass.core.dashboard.RunCursor
 import io.github.yassineh04.firstpass.core.dashboard.RunPage
 import io.github.yassineh04.firstpass.core.finding.Category
+import io.github.yassineh04.firstpass.core.finding.Feedback
 import io.github.yassineh04.firstpass.core.finding.Finding
 import io.github.yassineh04.firstpass.core.finding.Severity
 import io.github.yassineh04.firstpass.core.review.ProviderUsage
@@ -139,19 +140,28 @@ class DynamoReviewRunStore(
             put("confidence", Values.n(finding.confidence))
             put("fingerprint", Values.s(finding.fingerprint))
             put("inline", Values.bool(record.inline))
-            put("feedback", Values.s("none"))
+            record.commentId?.let { put(COMMENT_ID, Values.n(it)) }
+            record.commentUrl?.let { put("commentUrl", Values.s(it)) }
+            put(FEEDBACK, feedbackValue(record.feedback))
             put(Attr.EXPIRES_AT, expiresAt)
         }
     }
 
-    /** Three digits, so that the text order is the order of the findings. */
-    private fun findingKey(index: Int) = Keys.FINDING_PREFIX + index.toString().padStart(INDEX_DIGITS, '0')
-
     private companion object {
         val KEPT: Duration = Duration.ofDays(180)
-        const val INDEX_DIGITS = 3
     }
 }
+
+private const val INDEX_DIGITS = 3
+private const val COMMENT_ID = "commentId"
+
+/** The attribute of a finding's feedback, in lower case: `none`, `accepted` or `rejected`. */
+internal const val FEEDBACK = "feedback"
+
+internal fun feedbackValue(feedback: Feedback): AttributeValue = Values.s(feedback.name.lowercase())
+
+/** The sort key of a finding in its run: three digits, so that the text order is the order of the findings. */
+internal fun findingKey(index: Int) = Keys.FINDING_PREFIX + index.toString().padStart(INDEX_DIGITS, '0')
 
 /** The sort key of a run in its repository: its reception time, then its id, which has no `#`. */
 private fun runKey(
@@ -164,7 +174,7 @@ private fun cursorOf(runKey: String): RunCursor {
     return RunCursor(Instant.parse(timeAndId.substringBefore('#')), timeAndId.substringAfter('#'))
 }
 
-private fun runOf(item: Item) =
+internal fun runOf(item: Item) =
     ReviewRunRecord(
         runId = item.string("runId"),
         repoId = item.string(Attr.PK).removePrefix(Keys.REPO_PREFIX).toLong(),
@@ -191,7 +201,7 @@ private fun usageFrom(item: Item) =
         outputTokens = item.int("tokensOut"),
     )
 
-private fun findingOf(item: Item) =
+internal fun findingOf(item: Item) =
     FindingRecord(
         runId = item.string(Attr.PK).removePrefix(Keys.RUN_PREFIX),
         index = item.string(Attr.SK).removePrefix(Keys.FINDING_PREFIX).toInt(),
@@ -209,4 +219,7 @@ private fun findingOf(item: Item) =
                 fingerprint = item.string("fingerprint"),
             ),
         inline = item.flag("inline"),
+        commentId = item[COMMENT_ID]?.n()?.toLong(),
+        commentUrl = item.stringOrNull("commentUrl"),
+        feedback = Feedback.valueOf(item.stringOrNull(FEEDBACK)?.uppercase() ?: Feedback.NONE.name),
     )

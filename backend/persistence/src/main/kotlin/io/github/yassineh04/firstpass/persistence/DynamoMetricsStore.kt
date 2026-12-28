@@ -62,6 +62,36 @@ class DynamoMetricsStore(
         }
     }
 
+    /**
+     * One UpdateItem: the two counters are numbers at the top of the item, which ADD creates when
+     * they are missing. A day that feedback alone creates gets the expiry of that day, so a review
+     * day already past its 120 days is never kept longer.
+     */
+    override fun addFeedback(
+        repoId: Long,
+        day: String,
+        accepted: Int,
+        rejected: Int,
+    ) {
+        table.client.updateItem {
+            it
+                .tableName(table.name)
+                .key(Keys.of(Keys.metrics(repoId), dayKey(day)))
+                .updateExpression(
+                    "SET #expiresAt = if_not_exists(#expiresAt, :expiresAt) " +
+                        "ADD #accepted :accepted, #rejected :rejected",
+                ).expressionAttributeNames(
+                    mapOf("#expiresAt" to Attr.EXPIRES_AT, "#accepted" to ACCEPTED, "#rejected" to REJECTED),
+                ).expressionAttributeValues(
+                    mapOf(
+                        ":expiresAt" to expiry(day),
+                        ":accepted" to Values.n(accepted),
+                        ":rejected" to Values.n(rejected),
+                    ),
+                )
+        }
+    }
+
     override fun days(
         repoId: Long,
         from: LocalDate,

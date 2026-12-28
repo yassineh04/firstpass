@@ -1,11 +1,13 @@
 package io.github.yassineh04.firstpass.core.store
 
+import io.github.yassineh04.firstpass.core.finding.Feedback
 import io.github.yassineh04.firstpass.core.finding.Finding
 import io.github.yassineh04.firstpass.core.review.ProviderUsage
 import io.github.yassineh04.firstpass.core.webhook.RepositoryRef
 import io.github.yassineh04.firstpass.core.webhook.ReviewTrigger
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 /** An installation of the app on an account. */
 data class InstallationRecord(
@@ -132,14 +134,23 @@ data class ReviewRunRecord(
     val filesSkipped: Int,
     val findingsPosted: Int,
     val findingsSummarized: Int,
-)
+) {
+    /** The UTC day the review started: the day of the counters it and its feedback are added to. */
+    val day: LocalDate get() = LocalDate.ofInstant(startedAt, ZoneOffset.UTC)
+}
 
-/** A published finding, inline or in the summary. */
+/**
+ * A published finding, inline or in the summary. An inline finding has the id and the address of
+ * its comment on GitHub when GitHub listed it, and the [feedback] people gave it.
+ */
 data class FindingRecord(
     val runId: String,
     val index: Int,
     val finding: Finding,
     val inline: Boolean,
+    val commentId: Long? = null,
+    val commentUrl: String? = null,
+    val feedback: Feedback = Feedback.NONE,
 )
 
 fun interface ReviewRunStore {
@@ -147,4 +158,30 @@ fun interface ReviewRunStore {
         run: ReviewRunRecord,
         findings: List<FindingRecord>,
     )
+}
+
+/** An inline comment FirstPass published, where its feedback is kept, and the day its review was counted on. */
+data class CommentedFinding(
+    val runId: String,
+    val index: Int,
+    val commentId: Long,
+    val reviewDay: LocalDate,
+    val feedback: Feedback,
+)
+
+/** The feedback of the findings published as inline comments. */
+interface FeedbackStore {
+    /** The findings of every review of the pull request whose inline comment GitHub gave an id to. */
+    fun commentedFindings(
+        repoId: Long,
+        number: Int,
+    ): List<CommentedFinding>
+
+    /** Records [to] as the feedback of the finding only if it still has [from]: false when it no longer does. */
+    fun recordFeedback(
+        runId: String,
+        index: Int,
+        from: Feedback,
+        to: Feedback,
+    ): Boolean
 }

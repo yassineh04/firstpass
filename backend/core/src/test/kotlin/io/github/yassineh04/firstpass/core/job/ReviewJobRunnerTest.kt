@@ -4,6 +4,7 @@ import io.github.yassineh04.firstpass.core.batch.ProviderBudget
 import io.github.yassineh04.firstpass.core.diff.DiffFile
 import io.github.yassineh04.firstpass.core.diff.FileStatus
 import io.github.yassineh04.firstpass.core.finding.Category
+import io.github.yassineh04.firstpass.core.finding.Feedback
 import io.github.yassineh04.firstpass.core.finding.ModelComment
 import io.github.yassineh04.firstpass.core.finding.ModelReview
 import io.github.yassineh04.firstpass.core.finding.Severity
@@ -119,6 +120,11 @@ class ReviewJobRunnerTest {
         run.startedAt shouldBe now
         run.findingsPosted shouldBe 1
         run.findingsSummarized shouldBe 0
+        github.calls shouldContain "reviewComments:500"
+        val record = findings.single()
+        record.commentId shouldBe FakeGitHub.FIRST_COMMENT_ID
+        record.commentUrl shouldBe FakeGitHub.commentUrl(FakeGitHub.FIRST_COMMENT_ID)
+        record.feedback shouldBe Feedback.NONE
         val state = stores.states.getValue(7L to 3)
         state.lastReviewedSha shouldBe "head1"
         state.fingerprints shouldBe setOf(findings.single().finding.fingerprint)
@@ -178,6 +184,29 @@ class ReviewJobRunnerTest {
     }
 
     @Test
+    fun `counts a review on the UTC day it started, even when it ends after midnight`() {
+        runner().run(context(startedAt = Instant.parse("2026-11-07T23:59:59Z"))) shouldBe RunStatus.PUBLISHED
+
+        stores.metrics.single().second shouldBe "2026-11-07"
+    }
+
+    @Test
+    fun `publishes the review all the same when GitHub cannot list its comments, which then get no link`() {
+        github.listComments = { error("GitHub answered 502") }
+
+        runner().run(context()) shouldBe RunStatus.PUBLISHED
+
+        val record =
+            stores.runs
+                .single()
+                .second
+                .single()
+        record.commentId.shouldBeNull()
+        record.commentUrl.shouldBeNull()
+        stores.states.getValue(7L to 3).lastReviewedSha shouldBe "head1"
+    }
+
+    @Test
     fun `counts a push that finds nothing new as a review without findings`() {
         answer = { provider -> success(provider, emptyList()) }
 
@@ -217,6 +246,13 @@ class ReviewJobRunnerTest {
         stores.runs
             .single()
             .first.findingsSummarized shouldBe 1
+        stores.runs
+            .single()
+            .second
+            .single()
+            .commentId
+            .shouldBeNull()
+        github.calls.filter { it.startsWith("reviewComments") }.shouldBeEmpty()
     }
 
     @Test

@@ -1,6 +1,7 @@
 package io.github.yassineh04.firstpass.core.github
 
 import io.github.yassineh04.firstpass.core.diff.DiffFile
+import io.github.yassineh04.firstpass.core.finding.CommentSignals
 import io.github.yassineh04.firstpass.core.publish.CheckRunText
 import io.github.yassineh04.firstpass.core.review.PullRequestFacts
 import io.github.yassineh04.firstpass.core.settings.ParsedConfig
@@ -111,15 +112,46 @@ interface GitHubPort {
 
     /**
      * Publishes one review of type COMMENT, the only type FirstPass ever sends (ADR 0007): the port
-     * has no way to approve or to request changes. False when GitHub refuses the inline comments
-     * (HTTP 422), so that the caller can publish again without them.
+     * has no way to approve or to request changes. The answer is the id of the review, or null when
+     * GitHub refuses the inline comments (HTTP 422), so that the caller can publish again without them.
      */
     fun publishReview(
         installationId: Long,
         repository: RepositoryRef,
         number: Int,
         review: ReviewSubmission,
-    ): Boolean
+    ): Long?
+
+    /** The inline comments of the review [reviewId], which GitHub does not return when it creates the review. */
+    fun reviewComments(
+        installationId: Long,
+        repository: RepositoryRef,
+        number: Int,
+        reviewId: Long,
+    ): List<PostedComment>
+}
+
+/**
+ * An inline comment as GitHub keeps it: its id, its place ([line] is null once the code it was on
+ * changed), its body and the address of its page.
+ */
+data class PostedComment(
+    val id: Long,
+    val path: String,
+    val line: Int?,
+    val startLine: Int?,
+    val body: String,
+    val url: String,
+)
+
+/** What people said of the inline comments of a pull request, read when it closes (ADR 0024). */
+fun interface CommentFeedbackPort {
+    /** The thumbs and the thread state of every inline comment of the pull request, by comment id. */
+    fun commentSignals(
+        installationId: Long,
+        repository: RepositoryRef,
+        number: Int,
+    ): Map<Long, CommentSignals>
 }
 
 /** One inline comment on the new side of the diff; [startLine] is set for a comment on several lines. */

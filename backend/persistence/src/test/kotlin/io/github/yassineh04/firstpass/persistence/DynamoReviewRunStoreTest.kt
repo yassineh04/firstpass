@@ -2,6 +2,7 @@ package io.github.yassineh04.firstpass.persistence
 
 import io.github.yassineh04.firstpass.core.dashboard.RunCursor
 import io.github.yassineh04.firstpass.core.finding.Category
+import io.github.yassineh04.firstpass.core.finding.Feedback
 import io.github.yassineh04.firstpass.core.finding.Finding
 import io.github.yassineh04.firstpass.core.finding.Severity
 import io.github.yassineh04.firstpass.core.review.ProviderUsage
@@ -82,6 +83,23 @@ class DynamoReviewRunStoreTest {
         stored.first().int("startLine") shouldBe 10
         stored.map { it.flag("inline") }.count { it } shouldBe 2
         stored.last().string("feedback") shouldBe "none"
+    }
+
+    @Test
+    fun `keeps the GitHub comment of an inline finding and its feedback, and reads them back`() {
+        val url = "https://github.com/octo/sandbox/pull/3#discussion_r5000000001"
+        val (commented, unlinked) = findings("delivery-1", 2)
+        val records =
+            listOf(commented.copy(commentId = 5_000_000_001, commentUrl = url, feedback = Feedback.ACCEPTED), unlinked)
+
+        store.save(run(), records)
+
+        val stored = table.items("RUN#delivery-1", "FINDING#")
+        stored.first().long("commentId") shouldBe 5_000_000_001
+        stored.first().string("commentUrl") shouldBe url
+        stored.first().string("feedback") shouldBe "accepted"
+        stored.last().containsKey("commentId") shouldBe false
+        store.findings("delivery-1") shouldBe records
     }
 
     @Test

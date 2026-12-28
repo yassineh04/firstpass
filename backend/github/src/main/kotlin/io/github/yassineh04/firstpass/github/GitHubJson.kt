@@ -22,10 +22,14 @@ internal fun JsonNode.text(path: String): String =
 
 internal fun JsonNode.textOrNull(path: String): String? = dig(path).takeIf { it.isString }?.asString()
 
-internal fun JsonNode.long(path: String): Long =
-    dig(path).takeIf { it.isIntegralNumber && it.canConvertToLong() }?.longValue() ?: throw MissingField(path)
+internal fun JsonNode.longOrNull(path: String): Long? =
+    dig(path).takeIf { it.isIntegralNumber && it.canConvertToLong() }?.longValue()
+
+internal fun JsonNode.long(path: String): Long = longOrNull(path) ?: throw MissingField(path)
 
 internal fun JsonNode.int(path: String): Int = long(path).toInt()
+
+internal fun JsonNode.intOrNull(path: String): Int? = longOrNull(path)?.toInt()
 
 /** A missing boolean counts as false. */
 internal fun JsonNode.flag(path: String): Boolean = dig(path).takeIf { it.isBoolean }?.booleanValue() ?: false

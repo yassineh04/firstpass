@@ -5,6 +5,7 @@ import io.github.yassineh04.firstpass.core.diff.FileStatus
 import io.github.yassineh04.firstpass.core.github.CheckRunState
 import io.github.yassineh04.firstpass.core.github.GitHubPort
 import io.github.yassineh04.firstpass.core.github.InlineComment
+import io.github.yassineh04.firstpass.core.github.PostedComment
 import io.github.yassineh04.firstpass.core.github.PullRequestDetails
 import io.github.yassineh04.firstpass.core.github.ReviewSubmission
 import io.github.yassineh04.firstpass.core.publish.CheckRunText
@@ -187,20 +188,20 @@ class GitHubRestClient(
 
     /**
      * The event is always COMMENT (ADR 0007). A 422 means GitHub refused the comments: the answer is
-     * false, so that the caller can publish again without them.
+     * null, so that the caller can publish again without them.
      */
     override fun publishReview(
         installationId: Long,
         repository: RepositoryRef,
         number: Int,
         review: ReviewSubmission,
-    ): Boolean {
+    ): Long? {
         val body =
             mapOf(
                 "commit_id" to review.commitId,
                 "body" to review.body.take(MAX_BODY),
                 "event" to "COMMENT",
-                "comments" to review.comments.map(::comment),
+                "comments" to review.comments.map(::commentFields),
             )
         val response =
             http.send(
@@ -210,23 +211,23 @@ class GitHubRestClient(
                 JSON.writeValueAsString(body),
             )
         return when (response.status) {
-            HTTP_OK -> true
-            HTTP_UNPROCESSABLE -> false
+            HTTP_OK -> response.json().long("id")
+            HTTP_UNPROCESSABLE -> null
             else -> throw response.failure("Publishing the review")
         }
     }
 
-    private fun comment(comment: InlineComment): Map<String, Any> {
-        val fields =
-            mapOf(
-                "path" to comment.path,
-                "line" to comment.line,
-                "side" to RIGHT,
-                "body" to comment.body.take(MAX_BODY),
-            )
-        val range = comment.startLine?.let { mapOf("start_line" to it, "start_side" to RIGHT) }.orEmpty()
-        return fields + range
-    }
+    override fun reviewComments(
+        installationId: Long,
+        repository: RepositoryRef,
+        number: Int,
+        reviewId: Long,
+    ): List<PostedComment> =
+        http
+            .getAll(
+                "${base(repository)}/pulls/$number/reviews/$reviewId/comments?per_page=$PAGE_SIZE",
+                tokens.authorization(installationId),
+            ).map(::postedComment)
 
     private fun checkRunFields(
         state: CheckRunState,
@@ -250,7 +251,6 @@ class GitHubRestClient(
 
     private companion object {
         const val PAGE_SIZE = 100
-        const val RIGHT = "RIGHT"
         const val HTTP_UNPROCESSABLE = 422
 
         /** Documented for the comparison of two commits. */
@@ -265,10 +265,24 @@ class GitHubRestClient(
 
         /** Documented for check run summaries. */
         const val MAX_SUMMARY = 65_535
-
-        /** Not documented for comments and reviews: a conservative cap under the check run limit. */
-        const val MAX_BODY = 65_000
     }
+}
+
+/** Not documented for comments and reviews: a conservative cap under the check run limit. */
+private const val MAX_BODY = 65_000
+private const val RIGHT = "RIGHT"
+
+/** An inline comment of a new review, on the new side of the diff. */
+private fun commentFields(comment: InlineComment): Map<String, Any> {
+    val fields =
+        mapOf(
+            "path" to comment.path,
+            "line" to comment.line,
+            "side" to RIGHT,
+            "body" to comment.body.take(MAX_BODY),
+        )
+    val range = comment.startLine?.let { mapOf("start_line" to it, "start_side" to RIGHT) }.orEmpty()
+    return fields + range
 }
 
 private fun base(repository: RepositoryRef) = "/repos/${repository.fullName}"
@@ -290,6 +304,16 @@ private fun diffFile(json: JsonNode) =
         status = STATUSES[json.text("status")] ?: FileStatus.MODIFIED,
         patch = json.textOrNull("patch"),
         previousPath = json.textOrNull("previous_filename"),
+    )
+
+private fun postedComment(json: JsonNode) =
+    PostedComment(
+        id = json.long("id"),
+        path = json.text("path"),
+        line = json.intOrNull("line"),
+        startLine = json.intOrNull("start_line"),
+        body = json.text("body"),
+        url = json.text("html_url"),
     )
 
 private fun expect(
