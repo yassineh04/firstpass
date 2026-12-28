@@ -13,3 +13,17 @@ if (typeof HTMLDialogElement.prototype.showModal !== 'function') {
     }
   }
 }
+
+/**
+ * From 31.2, jsdom answers media queries itself, for a screen 1024 pixels wide. The tests keep the
+ * answer they had before: no query matches, as on a narrow screen in light mode. A test that needs
+ * another answer stubs matchMedia itself, and vi.unstubAllGlobals() brings this one back.
+ */
+window.matchMedia = (media: string): MediaQueryList =>
+  Object.assign(new EventTarget(), {
+    matches: false,
+    media,
+    onchange: null,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+  })
