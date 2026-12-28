@@ -27,6 +27,7 @@ flowchart LR
 1. GitHub sends a signed webhook. The handler verifies the signature, drops duplicates, queues a job and answers within two seconds.
 2. The worker fetches the diff, filters files, redacts secrets and sends annotated hunks to the LLM in batches. On a later push, it sends only the hunks that changed since the last reviewed commit ([ADR 0021](docs/adr/0021-incremental-review-of-pull-request-hunks.md)).
 3. Only schema-valid findings that land on real diff lines are posted, as a single `COMMENT` review.
+4. When the pull request closes, the worker reads the 👍, 👎 and resolved threads on its comments, and counts each comment as accepted, rejected or neither ([ADR 0024](docs/adr/0024-feedback-read-when-a-pull-request-closes.md)).
 
 ### Commands
 
@@ -136,7 +137,7 @@ The settings page of a repository shows every setting, its value and where it co
 
 The review history of a repository lists its reviews newest first, 20 per page, with a link to each pull request. The detail of a review lists its findings, each with a link to its line in the reviewed commit. Reviews and findings are kept 180 days.
 
-The metrics of a repository (`GET /api/v1/repos/{id}/metrics?days=30`) give its counters for each of the last 1 to 120 UTC days: reviews and their total duration, findings posted as comments or kept in the summary, and the findings by severity and by category. A review counts once FirstPass published it, or found nothing new on a later push. The worker adds each review to its day as its last step. The counters are kept 120 days and deleted with the repository.
+The metrics of a repository (`GET /api/v1/repos/{id}/metrics?days=30`) give its counters for each of the last 1 to 120 UTC days: reviews and their total duration, findings posted as comments or kept in the summary, and the findings by severity and by category. A review counts once FirstPass published it, or found nothing new on a later push. The worker adds each review to the day it started, as its last step. When a pull request closes, it adds the inline comments people accepted or rejected to the day of their review: more 👍 than 👎 accepts a comment, more 👎 than 👍 rejects it, and a resolved thread accepts it when the votes are tied. Only that verdict is kept, never who reacted. The counters are kept 120 days and deleted with the repository.
 
 With the API running, `npm run dev` in `frontend/` serves the dashboard on `http://localhost:5173`. Its **Sign in with GitHub** button goes through the API to GitHub and back to the dashboard, which trades the one-time code for the session token. The token stays in memory only, so a reload signs in again; GitHub comes straight back while the app stays authorized. The public page *How it works* (`/#/how-it-works`) explains what is sent to the AI, which providers receive it, what FirstPass keeps and what the review cannot do.
 
