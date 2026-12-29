@@ -22,4 +22,23 @@ class GitHubLinksTest {
         GitHubLinks.line("octo/app", "a1b2c3", "src/Café.kt", 1) shouldBe
             "https://github.com/octo/app/blob/a1b2c3/src/Caf%C3%A9.kt#L1"
     }
+
+    @Test
+    fun `keeps an address on github dot com`() {
+        GitHubLinks.onGitHub("https://github.com/octo/app/pull/3#discussion_r900") shouldBe
+            "https://github.com/octo/app/pull/3#discussion_r900"
+    }
+
+    @Test
+    fun `drops any other address, so that a stored one never becomes another kind of link`() {
+        listOf(
+            null,
+            "",
+            "javascript:alert(1)",
+            "http://github.com/octo/app/pull/3",
+            "https://github.com.example.org/octo/app/pull/3",
+            "https://example.org/https://github.com/octo/app",
+            "//github.com/octo/app/pull/3",
+        ).map(GitHubLinks::onGitHub) shouldBe List(7) { null }
+    }
 }

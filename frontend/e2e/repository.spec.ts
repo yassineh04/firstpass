@@ -84,7 +84,7 @@ test.describe('a repository', () => {
     await expect(page.getByText('End of the list: 2 reviews.')).toBeVisible()
   })
 
-  test('a review shows its findings by file, with words for severities', async ({
+  test('a review shows its findings by file, with words for severities and feedback', async ({
     page,
     baseURL,
   }) => {
@@ -106,9 +106,13 @@ test.describe('a repository', () => {
     await expect(critical.locator('pre')).toHaveText(
       'db.query("SELECT * FROM orders WHERE id = ?", [orderId])',
     )
+    await expect(critical).toContainText('Feedback: accepted')
     await expect(
-      page.getByRole('article', { name: 'The name hides what the value holds' }),
-    ).toContainText('In the review summary')
+      critical.getByRole('link', { name: 'The comment on line 42, on GitHub' }),
+    ).toHaveAttribute('href', 'https://github.com/octo-org/api/pull/12#discussion_r900')
+    const summarized = page.getByRole('article', { name: 'The name hides what the value holds' })
+    await expect(summarized).toContainText('In the review summary')
+    await expect(summarized).not.toContainText('Feedback')
 
     await page.getByRole('link', { name: 'Back to the reviews of octo-org/api' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('octo-org/api')

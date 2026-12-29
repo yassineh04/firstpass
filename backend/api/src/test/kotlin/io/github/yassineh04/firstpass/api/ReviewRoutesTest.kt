@@ -4,6 +4,7 @@ import io.github.yassineh04.firstpass.core.auth.GitHubUser
 import io.github.yassineh04.firstpass.core.auth.RepoPermission
 import io.github.yassineh04.firstpass.core.auth.Session
 import io.github.yassineh04.firstpass.core.finding.Category
+import io.github.yassineh04.firstpass.core.finding.Feedback
 import io.github.yassineh04.firstpass.core.finding.Finding
 import io.github.yassineh04.firstpass.core.finding.Severity
 import io.github.yassineh04.firstpass.core.review.ProviderUsage
@@ -80,10 +81,13 @@ class ReviewRoutesTest : ApiTest() {
     }
 
     @Test
-    fun `shows a review with its findings and the links to the lines of the reviewed commit`() {
+    fun `shows a review with its findings, the links to their lines and comments, and their feedback`() {
         history.runs += run("run-1", repoId = 7, receivedAt = t0)
         history.findings["run-1"] =
-            listOf(finding(0, startLine = 10, line = 12), finding(1, startLine = null, line = 30))
+            listOf(
+                finding(0, startLine = 10, line = 12, comment = "https://github.com/octo/app/pull/3#discussion_r900"),
+                finding(1, startLine = null, line = 30, comment = null),
+            )
 
         val response = call(get("/api/v1/reviews/run-1"))
 
@@ -102,9 +106,14 @@ class ReviewRoutesTest : ApiTest() {
             it.path("suggestion").asString() shouldBe "val x = 1"
             it.path("inline").asBoolean() shouldBe true
             it.path("url").asString() shouldBe "https://github.com/octo/app/blob/head1/src/App.kt#L10"
+            it.path("commentUrl").asString() shouldBe "https://github.com/octo/app/pull/3#discussion_r900"
+            it.path("feedback").asString() shouldBe "REJECTED"
         }
-        detail.path("findings")[1].path("url").asString() shouldBe
-            "https://github.com/octo/app/blob/head1/src/App.kt#L30"
+        detail.path("findings")[1].let {
+            it.path("url").asString() shouldBe "https://github.com/octo/app/blob/head1/src/App.kt#L30"
+            it.path("commentUrl").isNull shouldBe true
+            it.path("feedback").asString() shouldBe "NONE"
+        }
     }
 
     @Test
@@ -147,11 +156,15 @@ class ReviewRoutesTest : ApiTest() {
         index: Int,
         startLine: Int?,
         line: Int,
+        comment: String?,
     ) = FindingRecord(
         "run-1",
         index,
         Finding("src/App.kt", startLine, line, Severity.MAJOR, Category.BUG, "Title", "Body", "val x = 1", 0.9, "f"),
         inline = true,
+        commentId = comment?.let { 900L },
+        commentUrl = comment,
+        feedback = if (comment != null) Feedback.REJECTED else Feedback.NONE,
     )
 
     private fun call(request: MockHttpServletRequestBuilder): MockHttpServletResponse =

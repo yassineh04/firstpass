@@ -274,6 +274,8 @@ export async function fakeDashboard(
             confidence: 0.92,
             inline: true,
             url: 'https://github.com/octo-org/api/blob/0123456/src/orders.ts#L40-L42',
+            commentUrl: 'https://github.com/octo-org/api/pull/12#discussion_r900',
+            feedback: 'ACCEPTED',
           },
           {
             index: 1,
@@ -288,6 +290,8 @@ export async function fakeDashboard(
             confidence: 0.7,
             inline: false,
             url: 'https://github.com/octo-org/api/blob/0123456/src/total.ts#L7',
+            commentUrl: null,
+            feedback: 'NONE',
           },
         ],
       },

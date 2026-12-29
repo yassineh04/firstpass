@@ -116,9 +116,16 @@
             "enum" : [ "BUG", "SECURITY", "PERFORMANCE", "RELIABILITY", "TESTS", "READABILITY", "MAINTAINABILITY" ],
             "type" : "string"
           },
+          "commentUrl" : {
+            "type" : [ "string", "null" ]
+          },
           "confidence" : {
             "format" : "double",
             "type" : "number"
+          },
+          "feedback" : {
+            "enum" : [ "NONE", "ACCEPTED", "REJECTED" ],
+            "type" : "string"
           },
           "index" : {
             "format" : "int32",
@@ -152,7 +159,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "body", "category", "confidence", "index", "inline", "line", "path", "severity", "title", "url" ],
+        "required" : [ "body", "category", "confidence", "feedback", "index", "inline", "line", "path", "severity", "title", "url" ],
         "type" : "object"
       },
       "Health" : {

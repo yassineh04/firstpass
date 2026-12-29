@@ -23,6 +23,12 @@ object GitHubLinks {
         return "$BASE/$fullName/blob/$commit/$encoded#L$line"
     }
 
+    /**
+     * [url] when it is an https address on github.com, else null. An address FirstPass stored, such
+     * as the one GitHub gave for a comment, never reaches the dashboard as another kind of link.
+     */
+    fun onGitHub(url: String?): String? = url?.takeIf { it.startsWith("$BASE/") }
+
     /** Percent-encodes every byte but the unreserved characters of RFC 3986: `#`, `?` or a space stay in the name. */
     private fun encodeSegment(segment: String): String =
         segment.toByteArray().joinToString("") { byte ->

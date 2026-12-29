@@ -328,7 +328,10 @@
       "suggestion": "Proposed fix",
       "inline": "Posted as a comment on the line",
       "inSummary": "In the review summary",
-      "viewCode": "{path}, line {line}, on GitHub"
+      "viewCode": "{path}, line {line}, on GitHub",
+      "viewComment": "The comment on line {line}, on GitHub",
+      "feedback": "Feedback: {verdict}",
+      "feedbackNote": "When the pull request closes, FirstPass reads the 👍, 👎 and resolved conversations on each of its comments, and keeps one word for each comment: accepted, rejected or none."
     },
     "preferences": {
       "title": "Preferences",
@@ -360,6 +363,11 @@
     "TESTS": "Tests",
     "READABILITY": "Readability",
     "MAINTAINABILITY": "Maintainability"
+  },
+  "feedback": {
+    "NONE": "none",
+    "ACCEPTED": "accepted",
+    "REJECTED": "rejected"
   },
   "reviewStatus": {
     "PUBLISHED": "Published",

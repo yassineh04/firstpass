@@ -90,6 +90,49 @@ describe('ReviewDetailPage', () => {
     expect(wrapper.findAll('article')[0]?.text()).toContain('Line 14')
     expect(wrapper.findAll('article')[0]?.text()).toContain('Posted as a comment on the line')
     expect(wrapper.findAll('article')[0]?.get('a').text()).toBe('src/app.ts, line 14, on GitHub')
+    expect(wrapper.text()).not.toContain('Feedback')
+    expect(wrapper.text()).not.toContain('When the pull request closes')
+  })
+
+  it('links each comment on GitHub and says its feedback in words', async () => {
+    const { wrapper } = await openReview([
+      finding({
+        commentUrl: 'https://github.com/octo-org/api/pull/12#discussion_r900',
+        feedback: 'ACCEPTED',
+      }),
+      finding({
+        index: 1,
+        line: 20,
+        title: 'The loop never ends',
+        commentUrl: 'https://github.com/octo-org/api/pull/12#discussion_r901',
+      }),
+      finding({ index: 2, line: 30, title: 'The name hides the unit', inline: false }),
+      finding({ index: 3, line: 40, title: 'The cache never expires', feedback: 'REJECTED' }),
+    ])
+
+    expect(wrapper.text()).toContain(
+      'When the pull request closes, FirstPass reads the 👍, 👎 and resolved conversations',
+    )
+    const [accepted, open, summary, unlinked] = wrapper.findAll('article')
+    expect(accepted?.text()).toContain('Feedback: accepted')
+    const comment = accepted?.findAll('a')[0]
+    expect(comment?.text()).toBe('The comment on line 14, on GitHub')
+    expect(comment?.attributes('href')).toBe(
+      'https://github.com/octo-org/api/pull/12#discussion_r900',
+    )
+    expect(open?.text()).toContain('Feedback: none')
+    expect(open?.findAll('a').map((link) => link.text())).toEqual([
+      'The comment on line 20, on GitHub',
+      'src/app.ts, line 20, on GitHub',
+    ])
+    expect(summary?.text()).not.toContain('Feedback')
+    expect(summary?.findAll('a').map((link) => link.text())).toEqual([
+      'src/app.ts, line 30, on GitHub',
+    ])
+    expect(unlinked?.text()).toContain('Feedback: rejected')
+    expect(unlinked?.findAll('a').map((link) => link.text())).toEqual([
+      'src/app.ts, line 40, on GitHub',
+    ])
   })
 
   it('shows the text of the model as it is, never as HTML', async () => {
