@@ -57,12 +57,24 @@ data class DailyMetrics(
     val byCategory: Map<Category, Int> = emptyMap(),
 )
 
-/** The daily counters of each repository, which the worker adds each review to. */
-fun interface MetricsStore {
+/** The daily counters of each repository, which the worker adds each review and its feedback to. */
+interface MetricsStore {
     /** Adds [review] to the counters of [repoId] on [day] (UTC, `yyyy-mm-dd`). */
     fun addReview(
         repoId: Long,
         day: String,
         review: ReviewMetrics,
+    )
+
+    /**
+     * Adds [accepted] and [rejected] to the counters of [repoId] on [day], the day of the reviews
+     * whose comments they count. Either may be negative: a comment whose feedback changed leaves one
+     * counter for another.
+     */
+    fun addFeedback(
+        repoId: Long,
+        day: String,
+        accepted: Int,
+        rejected: Int,
     )
 }

@@ -87,11 +87,12 @@
         "heading": "What FirstPass keeps",
         "items": {
           "reviews": "For each review, for 180 days: the pull request number, the commit, when the review ran and how long it took, how many files and findings it had, and which model answered.",
-          "findings": "The findings, for 180 days: file, line, severity, title, explanation and suggested fix. A suggested fix can quote a few lines of code.",
+          "findings": "The findings, for 180 days: file, line, severity, title, explanation and suggested fix, and the link to their comment on GitHub. A suggested fix can quote a few lines of code.",
+          "feedback": "What people made of each comment, for 180 days. When a pull request closes, FirstPass reads the 👍, 👎 and resolved conversations on its comments, and keeps one word for each comment: accepted, rejected or neither. It never keeps who reacted.",
           "repositories": "The repositories where FirstPass is installed, whether each one is on, and who accepted the use of a private repository, and when.",
           "settings": "The settings saved in the dashboard, and those read from the .firstpass.yml file at the last review, with values that look like secrets removed from its instructions.",
           "counts": "The number of reviews and AI calls of each day, for the daily limits.",
-          "metrics": "For each repository and day, for 120 days: how many reviews ran and how long they took, and how many findings they had, by severity and category. These counts help measure how useful the reviews are.",
+          "metrics": "For each repository and day, for 120 days: how many reviews ran and how long they took, how many findings they had, by severity and category, and how many comments people accepted or rejected. These counts help measure how useful the reviews are.",
           "sessions": "Sign-in sessions, for one hour. Your GitHub token is used during the sign-in, then dropped: it is never stored."
         },
         "never": "FirstPass never stores diffs or what it sends to the AI, and its logs contain no code. Logs are kept for 7 days.",

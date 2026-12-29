@@ -87,11 +87,12 @@
         "heading": "Ce que FirstPass conserve",
         "items": {
           "reviews": "Pour chaque revue, pendant 180 jours : le numéro de la pull request, le commit, le moment de la revue et sa durée, le nombre de fichiers et de findings, et le modèle qui a répondu.",
-          "findings": "Les findings, pendant 180 jours : fichier, ligne, sévérité, titre, explication et correction proposée. Une correction proposée peut citer quelques lignes de code.",
+          "findings": "Les findings, pendant 180 jours : fichier, ligne, sévérité, titre, explication et correction proposée, et le lien vers leur commentaire sur GitHub. Une correction proposée peut citer quelques lignes de code.",
+          "feedback": "L'avis des personnes sur chaque commentaire, pendant 180 jours. Quand une pull request est fermée, FirstPass lit les 👍, les 👎 et les conversations résolues de ses commentaires, et garde un seul mot par commentaire : accepté, rejeté ou aucun des deux. Il ne garde jamais qui a réagi.",
           "repositories": "Les dépôts où FirstPass est installé, s'ils sont activés, et qui a accepté l'usage d'un dépôt privé, et quand.",
           "settings": "Les réglages enregistrés dans le tableau de bord, et ceux lus dans le fichier .firstpass.yml lors de la dernière revue, sans les valeurs de ses instructions qui ressemblent à des secrets.",
           "counts": "Le nombre de revues et d'appels à l'IA de chaque jour, pour les limites quotidiennes.",
-          "metrics": "Pour chaque dépôt et chaque jour, pendant 120 jours : le nombre de revues et leur durée, et le nombre de findings, par sévérité et par catégorie. Ces comptes servent à mesurer l'utilité des revues.",
+          "metrics": "Pour chaque dépôt et chaque jour, pendant 120 jours : le nombre de revues et leur durée, le nombre de findings, par sévérité et par catégorie, et le nombre de commentaires acceptés ou rejetés. Ces comptes servent à mesurer l'utilité des revues.",
           "sessions": "Les sessions de connexion, pendant une heure. Votre jeton GitHub sert pendant la connexion, puis il est abandonné : il n'est jamais stocké."
         },
         "never": "FirstPass ne stocke jamais les diffs ni ce qu'il envoie à l'IA, et ses journaux ne contiennent pas de code. Les journaux sont gardés 7 jours.",

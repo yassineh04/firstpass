@@ -1,14 +1,19 @@
 package io.github.yassineh04.firstpass.core.job
 
 import io.github.yassineh04.firstpass.core.diff.DiffFile
+import io.github.yassineh04.firstpass.core.finding.Feedback
 import io.github.yassineh04.firstpass.core.github.CheckRunState
 import io.github.yassineh04.firstpass.core.github.GitHubPort
+import io.github.yassineh04.firstpass.core.github.InlineComment
+import io.github.yassineh04.firstpass.core.github.PostedComment
 import io.github.yassineh04.firstpass.core.github.PullRequestDetails
 import io.github.yassineh04.firstpass.core.github.ReviewSubmission
 import io.github.yassineh04.firstpass.core.publish.CheckRunText
 import io.github.yassineh04.firstpass.core.review.ProviderUsage
 import io.github.yassineh04.firstpass.core.settings.ParsedConfig
 import io.github.yassineh04.firstpass.core.settings.SettingsOverrides
+import io.github.yassineh04.firstpass.core.store.CommentedFinding
+import io.github.yassineh04.firstpass.core.store.FeedbackStore
 import io.github.yassineh04.firstpass.core.store.FileSettingsSnapshot
 import io.github.yassineh04.firstpass.core.store.FindingRecord
 import io.github.yassineh04.firstpass.core.store.InstallationRecord
@@ -132,6 +137,18 @@ internal class FakeGitHub : GitHubPort {
     /** What GitHub answers to each review submission in turn; accepted once the list runs out. */
     val reviewAnswers = ArrayDeque<Boolean>()
 
+    /** The reviews GitHub accepted, by the id it gave them. */
+    private val accepted = mutableMapOf<Long, ReviewSubmission>()
+    private var nextReviewId = 500L
+
+    /** What GitHub lists as the comments of a review: by default each comment sent, in order, with a new id. */
+    var listComments: (List<InlineComment>) -> List<PostedComment> = { sent ->
+        sent.mapIndexed { index, comment ->
+            val id = FIRST_COMMENT_ID + index
+            PostedComment(id, comment.path, comment.line, comment.startLine, comment.body, commentUrl(id))
+        }
+    }
+
     override fun pullRequestFiles(
         installationId: Long,
         repository: RepositoryRef,
@@ -173,12 +190,37 @@ internal class FakeGitHub : GitHubPort {
         repository: RepositoryRef,
         number: Int,
         review: ReviewSubmission,
-    ): Boolean {
+    ): Long? {
         calls += "publishReview"
         reviews += review
-        return reviewAnswers.removeFirstOrNull() ?: true
+        if (reviewAnswers.removeFirstOrNull() == false) return null
+        return nextReviewId++.also { accepted[it] = review }
+    }
+
+    override fun reviewComments(
+        installationId: Long,
+        repository: RepositoryRef,
+        number: Int,
+        reviewId: Long,
+    ): List<PostedComment> {
+        calls += "reviewComments:$reviewId"
+        return listComments(accepted.getValue(reviewId).comments)
+    }
+
+    companion object {
+        const val FIRST_COMMENT_ID = 900L
+
+        fun commentUrl(id: Long) = "https://github.com/octo/sandbox/pull/3#discussion_r$id"
     }
 }
+
+/** Feedback added to the daily counters of [repoId] on [day]. */
+internal data class AddedFeedback(
+    val repoId: Long,
+    val day: String,
+    val accepted: Int,
+    val rejected: Int,
+)
 
 /** Every store in memory, starting with an active installation and an enabled public repository. */
 internal class MemoryStores :
@@ -187,7 +229,8 @@ internal class MemoryStores :
     RepositorySettingsStore,
     UsageStore,
     ReviewRunStore,
-    MetricsStore {
+    MetricsStore,
+    FeedbackStore {
     val installations = mutableMapOf(42L to InstallationRecord(42, "octo", "User", suspended = false))
     val repositories = mutableMapOf(7L to RepositoryRecord(42, SANDBOX, enabled = true, consentAt = null))
     val states = mutableMapOf<Pair<Long, Int>, PullRequestState>()
@@ -274,6 +317,48 @@ internal class MemoryStores :
     ) {
         metrics += Triple(repoId, day, review)
     }
+
+    /** The feedback added to the daily counters, in order. */
+    val feedbackCounts = mutableListOf<AddedFeedback>()
+
+    override fun addFeedback(
+        repoId: Long,
+        day: String,
+        accepted: Int,
+        rejected: Int,
+    ) {
+        feedbackCounts += AddedFeedback(repoId, day, accepted, rejected)
+    }
+
+    /** The feedback recorded since the findings were saved, by run id and index. */
+    val feedback = mutableMapOf<Pair<String, Int>, Feedback>()
+
+    override fun commentedFindings(
+        repoId: Long,
+        number: Int,
+    ) = runs
+        .filter { (run, _) -> run.repoId == repoId && run.pullRequest == number }
+        .flatMap { (run, findings) ->
+            findings.mapNotNull { record ->
+                record.commentId?.let {
+                    CommentedFinding(run.runId, record.index, it, run.day, currentFeedback(record))
+                }
+            }
+        }
+
+    override fun recordFeedback(
+        runId: String,
+        index: Int,
+        from: Feedback,
+        to: Feedback,
+    ): Boolean {
+        val record = runs.flatMap { it.second }.single { it.runId == runId && it.index == index }
+        if (currentFeedback(record) != from) return false
+        feedback[runId to index] = to
+        return true
+    }
+
+    private fun currentFeedback(record: FindingRecord) = feedback[record.runId to record.index] ?: record.feedback
 
     override fun globalLlmCalls(day: String) = llmCallsByDay[day] ?: 0
 

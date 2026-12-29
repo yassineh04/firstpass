@@ -19,6 +19,7 @@ import io.github.yassineh04.firstpass.core.diff.FileStatus
 import io.github.yassineh04.firstpass.core.github.CheckConclusion
 import io.github.yassineh04.firstpass.core.github.CheckRunState
 import io.github.yassineh04.firstpass.core.github.InlineComment
+import io.github.yassineh04.firstpass.core.github.PostedComment
 import io.github.yassineh04.firstpass.core.github.PullRequestDetails
 import io.github.yassineh04.firstpass.core.github.ReviewSubmission
 import io.github.yassineh04.firstpass.core.publish.CheckRunText
@@ -365,7 +366,7 @@ class GitHubRestClientTest {
         server.stubFor(
             post(
                 "/repos/octo/sandbox/pulls/3/reviews",
-            ).willReturn(aResponse().withStatus(200).withBody("""{"id": 1}""")),
+            ).willReturn(aResponse().withStatus(200).withBody("""{"id": 3000000001, "state": "COMMENTED"}""")),
         )
         val review =
             ReviewSubmission(
@@ -378,7 +379,7 @@ class GitHubRestClientTest {
                     ),
             )
 
-        client.publishReview(42, sandbox, 3, review) shouldBe true
+        client.publishReview(42, sandbox, 3, review) shouldBe 3_000_000_001L
 
         val expected =
             """
@@ -394,7 +395,7 @@ class GitHubRestClientTest {
     }
 
     @Test
-    fun `answers false when GitHub refuses the inline comments, and fails on any other error`() {
+    fun `answers no review id when GitHub refuses the inline comments, and fails on any other error`() {
         val review = ReviewSubmission("head1", "Body", listOf(InlineComment("src/A.kt", 99, null, "Outside the diff.")))
 
         server.stubFor(
@@ -402,7 +403,7 @@ class GitHubRestClientTest {
                 "/repos/octo/sandbox/pulls/3/reviews",
             ).willReturn(aResponse().withStatus(422).withBody("""{"message": "Unprocessable Entity"}""")),
         )
-        client.publishReview(42, sandbox, 3, review) shouldBe false
+        client.publishReview(42, sandbox, 3, review).shouldBeNull()
 
         server.stubFor(
             post(
@@ -411,6 +412,48 @@ class GitHubRestClientTest {
         )
         shouldThrow<GitHubApiException> { client.publishReview(42, sandbox, 3, review) }.status shouldBe 404
         shouldThrow<GitHubApiException> { client.pullRequest(42, sandbox, 9) }
+    }
+
+    @Test
+    fun `lists the comments of a review across pages, with their place, body and address`() {
+        val base = server.baseUrl()
+        val reviewComments = "/repos/octo/sandbox/pulls/3/reviews/80/comments?per_page=100"
+        val first =
+            """
+            [{"id": 900, "pull_request_review_id": 80, "path": "src/A.kt", "line": 12, "start_line": null,
+              "original_line": 12, "body": "One line.", "html_url": "https://github.com/octo/sandbox/pull/3#discussion_r900"}]
+            """.trimIndent()
+        val second =
+            """
+            [{"id": 5000000001, "pull_request_review_id": 80, "path": "src/A.kt", "line": null, "start_line": 18,
+              "original_line": 20, "body": "Three lines.", "html_url": "https://github.com/octo/sandbox/pull/3#discussion_r5000000001"}]
+            """.trimIndent()
+        server.stubFor(
+            get(reviewComments).willReturn(
+                aResponse().withHeader("link", "<$base$reviewComments&page=2>; rel=\"next\"").withBody(first),
+            ),
+        )
+        server.stubFor(get("$reviewComments&page=2").willReturn(aResponse().withBody(second)))
+
+        client.reviewComments(42, sandbox, 3, 80) shouldContainExactly
+            listOf(
+                PostedComment(
+                    900,
+                    "src/A.kt",
+                    12,
+                    null,
+                    "One line.",
+                    "https://github.com/octo/sandbox/pull/3#discussion_r900",
+                ),
+                PostedComment(
+                    5_000_000_001,
+                    "src/A.kt",
+                    null,
+                    18,
+                    "Three lines.",
+                    "https://github.com/octo/sandbox/pull/3#discussion_r5000000001",
+                ),
+            )
     }
 
     private fun comparison(

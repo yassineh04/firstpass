@@ -29,7 +29,7 @@ class WorkerFunctionTest {
             { job ->
                 check(job.deliveryId != "d-broken") { "GitHub answered 502" }
                 handled += job
-                JobOutcome.ClosingRecorded(known = true)
+                JobOutcome.ClosingRecorded(known = true, feedbackChanged = 0)
             }
         }
 

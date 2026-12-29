@@ -105,7 +105,7 @@ sealed interface Job {
         val trigger: ReviewTrigger,
     ) : Job
 
-    /** Records the closing; the feedback on the comments is collected from it in phase 5. */
+    /** Records the closing, then collects the feedback on the inline comments of the pull request. */
     data class PullRequestClosed(
         override val deliveryId: String,
         override val receivedAt: Instant,

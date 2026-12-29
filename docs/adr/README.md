@@ -29,3 +29,4 @@ To add a record, copy [template.md](template.md), give it the next number and op
 | [0021](0021-incremental-review-of-pull-request-hunks.md) | Incremental review sends the pull request's hunks that changed since the last review | Accepted |
 | [0022](0022-pull-request-commands.md) | Pull request commands, for those who can push, answered with a comment | Accepted |
 | [0023](0023-hand-written-charts-with-tables.md) | Dashboard charts are HTML bars, each with a summary and a table | Accepted |
+| [0024](0024-feedback-read-when-a-pull-request-closes.md) | Feedback on inline comments, read when a pull request closes | Accepted |
