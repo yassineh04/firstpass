@@ -277,8 +277,11 @@ export interface components {
             body: string;
             /** @enum {string} */
             category: "BUG" | "SECURITY" | "PERFORMANCE" | "RELIABILITY" | "TESTS" | "READABILITY" | "MAINTAINABILITY";
+            commentUrl?: string | null;
             /** Format: double */
             confidence: number;
+            /** @enum {string} */
+            feedback: "NONE" | "ACCEPTED" | "REJECTED";
             /** Format: int32 */
             index: number;
             inline: boolean;

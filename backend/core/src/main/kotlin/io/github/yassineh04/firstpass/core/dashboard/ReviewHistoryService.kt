@@ -73,10 +73,14 @@ data class LinkedRun(
     val pullRequestUrl: String,
 )
 
-/** A finding with the link to its first line, in the file as it was at the reviewed commit. */
+/**
+ * A finding with the link to its first line, in the file as it was at the reviewed commit, and the
+ * link to its comment on the pull request when it was posted on a line and linked to it.
+ */
 data class LinkedFinding(
     val record: FindingRecord,
     val url: String,
+    val commentUrl: String?,
 )
 
 /** The detail page of a review. */
@@ -147,7 +151,11 @@ class ReviewHistoryService(
         val findings =
             history.findings(run.runId).map {
                 val line = it.finding.startLine ?: it.finding.line
-                LinkedFinding(it, GitHubLinks.line(fullName, run.headSha, it.finding.path, line))
+                LinkedFinding(
+                    it,
+                    GitHubLinks.line(fullName, run.headSha, it.finding.path, line),
+                    GitHubLinks.onGitHub(it.commentUrl),
+                )
             }
         return ReviewDetail(repository, linked(fullName, run), findings)
     }

@@ -9,6 +9,7 @@ import io.github.yassineh04.firstpass.core.dashboard.LinkedRun
 import io.github.yassineh04.firstpass.core.dashboard.ReviewDetail
 import io.github.yassineh04.firstpass.core.dashboard.ReviewHistoryService
 import io.github.yassineh04.firstpass.core.finding.Category
+import io.github.yassineh04.firstpass.core.finding.Feedback
 import io.github.yassineh04.firstpass.core.finding.Severity
 import io.github.yassineh04.firstpass.core.review.ProviderUsage
 import io.github.yassineh04.firstpass.core.store.RunStatus
@@ -83,7 +84,11 @@ data class ReviewPageView(
     val next: String?,
 )
 
-/** One finding of a review: inline on the pull request, or in the summary only. */
+/**
+ * One finding of a review: inline on the pull request, or in the summary only. A finding posted on a
+ * line has [commentUrl] once it was linked to its comment, and [feedback] once the pull request
+ * closed and people reacted to that comment or resolved its thread.
+ */
 data class FindingView(
     val index: Int,
     val path: String,
@@ -97,6 +102,8 @@ data class FindingView(
     val confidence: Double,
     val inline: Boolean,
     val url: String,
+    val commentUrl: String?,
+    val feedback: Feedback,
 ) {
     companion object {
         fun of(linked: LinkedFinding): FindingView {
@@ -114,6 +121,8 @@ data class FindingView(
                 confidence = finding.confidence,
                 inline = linked.record.inline,
                 url = linked.url,
+                commentUrl = linked.commentUrl,
+                feedback = linked.record.feedback,
             )
         }
     }

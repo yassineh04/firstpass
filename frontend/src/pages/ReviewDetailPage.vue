@@ -50,6 +50,16 @@ const files = computed(() => {
   return [...byPath].map(([path, findings]) => ({ path, findings }))
 })
 
+/**
+ * Whether a finding has feedback to show: it was posted on a line and linked to its comment, or a
+ * verdict was read for it. A finding in the summary has neither.
+ */
+function hasFeedback(finding: Finding): boolean {
+  return Boolean(finding.commentUrl) || finding.feedback !== 'NONE'
+}
+
+const anyFeedback = computed(() => (detail.value?.findings ?? []).some(hasFeedback))
+
 function lines(finding: Finding): string {
   return finding.startLine && finding.startLine !== finding.line
     ? t('pages.review.lines', { start: finding.startLine, end: finding.line })
@@ -135,6 +145,9 @@ function lines(finding: Finding): string {
 
     <h2 class="mt-10 text-2xl font-semibold">{{ t('pages.review.findings') }}</h2>
     <EmptyState v-if="files.length === 0" class="mt-4" :title="t('pages.review.noFindings')" />
+    <p v-if="anyFeedback" class="mt-2 max-w-prose text-sm text-slate-700 dark:text-slate-300">
+      {{ t('pages.review.feedbackNote') }}
+    </p>
     <section
       v-for="(file, fileIndex) in files"
       :key="file.path"
@@ -172,6 +185,16 @@ function lines(finding: Finding): string {
               <span class="text-slate-700 dark:text-slate-300">
                 {{ t(finding.inline ? 'pages.review.inline' : 'pages.review.inSummary') }}
               </span>
+              <span v-if="hasFeedback(finding)">
+                {{ t('pages.review.feedback', { verdict: t(`feedback.${finding.feedback}`) }) }}
+              </span>
+              <a
+                v-if="finding.commentUrl"
+                :href="finding.commentUrl"
+                class="underline underline-offset-4"
+              >
+                {{ t('pages.review.viewComment', { line: finding.line }) }}
+              </a>
               <a :href="finding.url" class="underline underline-offset-4">
                 {{ t('pages.review.viewCode', { path: finding.path, line: finding.line }) }}
               </a>

@@ -328,7 +328,10 @@
       "suggestion": "Correction proposée",
       "inline": "Publié en commentaire sur la ligne",
       "inSummary": "Dans le résumé de la revue",
-      "viewCode": "{path}, ligne {line}, sur GitHub"
+      "viewCode": "{path}, ligne {line}, sur GitHub",
+      "viewComment": "Le commentaire de la ligne {line}, sur GitHub",
+      "feedback": "Retour : {verdict}",
+      "feedbackNote": "Quand la pull request est fermée, FirstPass lit les 👍, les 👎 et les conversations résolues de chacun de ses commentaires, et garde un seul mot par commentaire : accepté, rejeté ou aucun."
     },
     "preferences": {
       "title": "Préférences",
@@ -360,6 +363,11 @@
     "TESTS": "Tests",
     "READABILITY": "Lisibilité",
     "MAINTAINABILITY": "Maintenabilité"
+  },
+  "feedback": {
+    "NONE": "aucun",
+    "ACCEPTED": "accepté",
+    "REJECTED": "rejeté"
   },
   "reviewStatus": {
     "PUBLISHED": "Publiée",

@@ -111,6 +111,8 @@ export function finding(overrides: Partial<Finding> = {}): Finding {
     confidence: 0.9,
     inline: true,
     url: 'https://github.com/octo-org/api/blob/0123456/src/app.ts#L14',
+    commentUrl: null,
+    feedback: 'NONE',
     ...overrides,
   }
 }

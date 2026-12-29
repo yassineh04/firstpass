@@ -4,6 +4,7 @@ import io.github.yassineh04.firstpass.core.auth.GitHubUser
 import io.github.yassineh04.firstpass.core.auth.RepoPermission
 import io.github.yassineh04.firstpass.core.auth.Session
 import io.github.yassineh04.firstpass.core.finding.Category
+import io.github.yassineh04.firstpass.core.finding.Feedback
 import io.github.yassineh04.firstpass.core.finding.Finding
 import io.github.yassineh04.firstpass.core.finding.Severity
 import io.github.yassineh04.firstpass.core.store.FindingRecord
@@ -101,6 +102,31 @@ class ReviewHistoryServiceTest {
                 "https://github.com/octo/docs/blob/head1/src/App.kt#L30",
             )
         detail.findings.map { it.record } shouldBe history.findings.getValue("run-9")
+        detail.findings.map { it.commentUrl } shouldContainExactly listOf(null, null)
+    }
+
+    @Test
+    fun `links each finding to its comment on GitHub, and never to an address elsewhere`() {
+        history.runs += run("run-9", repoId = 9, receivedAt = t0)
+        history.findings["run-9"] =
+            listOf(
+                finding(
+                    "run-9",
+                    0,
+                    startLine = null,
+                    line = 1,
+                    comment = "https://github.com/octo/docs/pull/3#discussion_r900",
+                ),
+                finding("run-9", 1, startLine = null, line = 2, comment = "javascript:alert(1)"),
+                finding("run-9", 2, startLine = null, line = 3, comment = null),
+            )
+
+        val detail = service.detail(session, "run-9").shouldNotBeNull()
+
+        detail.findings.map { it.commentUrl } shouldContainExactly
+            listOf("https://github.com/octo/docs/pull/3#discussion_r900", null, null)
+        detail.findings.map { it.record.feedback } shouldContainExactly
+            listOf(Feedback.ACCEPTED, Feedback.ACCEPTED, Feedback.NONE)
     }
 
     @Test
@@ -144,10 +170,14 @@ class ReviewHistoryServiceTest {
         index: Int,
         startLine: Int?,
         line: Int,
+        comment: String? = null,
     ) = FindingRecord(
         runId,
         index,
         Finding("src/App.kt", startLine, line, Severity.MAJOR, Category.BUG, "Title", "Body", null, 0.9, "f$index"),
         inline = true,
+        commentId = comment?.let { 900L + index },
+        commentUrl = comment,
+        feedback = if (comment != null) Feedback.ACCEPTED else Feedback.NONE,
     )
 }
