@@ -39,6 +39,22 @@ object SecretFindings {
         }
     }
 
+    /**
+     * Drops the security findings of the model that cover the line of a secret found by the
+     * redactor: the finding written by core is certain and already explains what to do, so a
+     * second comment on the same line would only repeat it. Other categories are kept.
+     */
+    fun withoutRepeats(
+        findings: List<Finding>,
+        secrets: List<Finding>,
+    ): List<Finding> =
+        findings.filterNot { finding ->
+            finding.category == Category.SECURITY &&
+                secrets.any { secret ->
+                    secret.path == finding.path && secret.line in (finding.startLine ?: finding.line)..finding.line
+                }
+        }
+
     private class Texts(
         val title: String,
         val body: String,

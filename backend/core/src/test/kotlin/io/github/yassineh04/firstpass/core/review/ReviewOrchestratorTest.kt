@@ -78,6 +78,33 @@ class ReviewOrchestratorTest {
     }
 
     @Test
+    fun `publishes one comment for a secret, even when the model reports it too`() {
+        val awsKey = listOf("AK", "IA", "Z".repeat(16)).joinToString("")
+        val repeat =
+            ModelComment(
+                PATH_A,
+                null,
+                11,
+                Severity.MINOR,
+                Category.SECURITY,
+                "Hardcoded credential",
+                "Explained.",
+                null,
+                0.8,
+            )
+        // Its range ends outside the diff, so it would go to the summary.
+        val wideRepeat = repeat.copy(startLine = 11, line = 40, title = "Credentials in the source")
+        val llm = ScriptedLlm(ok(repeat, wideRepeat, comment(PATH_A, line = 10)))
+        val file = diffFile(PATH_A, "val name = \"lookup\"", "val key = \"$awsKey\"")
+
+        val report = completed(orchestrator(provider("primary", llm)).review(request(file)))
+
+        report.inline.map { Triple(it.line, it.severity, it.category) } shouldContainExactly
+            listOf(Triple(11, Severity.CRITICAL, Category.SECURITY), Triple(10, Severity.MAJOR, Category.BUG))
+        report.summary.shouldBeEmpty()
+    }
+
+    @Test
     fun `refuses the review before any model call when a daily limit is reached`() {
         val llm = ScriptedLlm(ok())
         val orchestrator = orchestrator(provider("primary", llm), limits = QuotaLimits(20, 300))
