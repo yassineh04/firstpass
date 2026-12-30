@@ -2,10 +2,13 @@ package io.github.yassineh04.firstpass.eval
 
 import io.github.yassineh04.firstpass.core.finding.Category
 import io.github.yassineh04.firstpass.core.finding.Finding
+import io.github.yassineh04.firstpass.core.quota.QuotaReason
+import io.github.yassineh04.firstpass.core.review.LlmFailure
 
 /**
  * The result of one case in one run. [outcome] is completed, unavailable or quota_exceeded;
- * [models] are the models that answered, and [failedBatches] the batches without a valid answer.
+ * [models] are the models that answered, [failures] the batches without a valid answer, and
+ * [quotaReason] why the review was refused before any model call.
  */
 internal data class CaseRun(
     val case: EvalCase,
@@ -14,7 +17,17 @@ internal data class CaseRun(
     val findings: List<Finding>,
     val match: CaseMatch,
     val models: List<String> = emptyList(),
-    val failedBatches: Int = 0,
+    val failures: List<BatchFailure> = emptyList(),
+    val quotaReason: QuotaReason? = null,
+)
+
+/**
+ * A batch without a valid answer: the provider and the reason only. The provider's error text is
+ * left out on purpose, so the versioned report can never carry it.
+ */
+internal data class BatchFailure(
+    val provider: String,
+    val reason: LlmFailure,
 )
 
 /** Counts for one category: expected problems, how many were found, findings published, false positives. */

@@ -5,6 +5,8 @@ import io.github.yassineh04.firstpass.core.finding.Category
 import io.github.yassineh04.firstpass.core.finding.ModelComment
 import io.github.yassineh04.firstpass.core.finding.ModelReview
 import io.github.yassineh04.firstpass.core.finding.Severity
+import io.github.yassineh04.firstpass.core.quota.QuotaReason
+import io.github.yassineh04.firstpass.core.review.LlmFailure
 import io.github.yassineh04.firstpass.core.review.LlmPort
 import io.github.yassineh04.firstpass.core.review.LlmResult
 import io.github.yassineh04.firstpass.core.review.ReviewProvider
@@ -68,6 +70,29 @@ class EvalRunnerTest {
         metrics.precision shouldBe 0.5
         metrics.recall shouldBe 1.0
         metrics.noise shouldBe 0.0
+    }
+
+    @Test
+    fun `keeps the provider and the reason of each failed batch, without the error text`() {
+        val limited = LlmPort { LlmResult.Failure(LlmFailure.RATE_LIMITED, "oracle", "429 from the provider") }
+
+        val run = EvalRunner(listOf(provider(limited)), clock).run(listOf(bugCase), runs = 1).single()
+
+        run.outcome shouldBe "unavailable"
+        run.failures shouldContainExactly listOf(BatchFailure("oracle", LlmFailure.RATE_LIMITED))
+        run.quotaReason shouldBe null
+    }
+
+    @Test
+    fun `keeps why a review was refused before any model call`() {
+        val unused = LlmPort { error("A refused review calls no model") }
+        val noTokensLeft = provider(unused).copy(tokensPerDay = 0)
+
+        val run = EvalRunner(listOf(noTokensLeft), clock).run(listOf(bugCase), runs = 1).single()
+
+        run.outcome shouldBe "quota_exceeded"
+        run.quotaReason shouldBe QuotaReason.PROVIDER_TOKENS
+        run.failures shouldBe emptyList()
     }
 
     private fun provider(llm: LlmPort) = ReviewProvider("oracle", llm, ProviderBudget(20_000, 6), Int.MAX_VALUE)

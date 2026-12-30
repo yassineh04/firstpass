@@ -56,7 +56,8 @@ The tests in `backend/eval` check every case: the patch parses, the hunk headers
 
 - A finding matches an expected problem on the same file, in the same category, at most 3 lines away. Each finding matches at most one problem.
 - Precision: matched findings over published findings, inline and summary alike. Recall: problems found over problems expected. Noise: mean number of findings on clean cases.
-- Counts are summed over the runs. Reviews that did not complete (provider unavailable, quota) are left out of the metrics and shown in the per-case table.
+- Counts are summed over the runs. Reviews that did not complete (provider unavailable, quota) are left out of the metrics. The *Failures* section lists every review with a failed batch or a refused quota, with the provider and the reason (`RATE_LIMITED`, `INVALID_OUTPUT`, ...), never the error text of the provider. In a completed review, the problems of a failed batch count as missed.
+- The lists of missed problems and of findings that matched nothing, to judge by hand, only cover the reviews that completed, like the metrics. The report of December 30, 2026 was written before that rule: its list of missed problems also has the two reviews that did not complete.
 - The report also compares our input token estimate with the count reported by the provider, to calibrate the batch planner.
 
 Targets: precision of 70 % or more, recall of 60 % or more, noise of 1 or less.
@@ -68,6 +69,8 @@ Each report `results/<date>-<model>.md` has a summary beside it, `results/<date>
 The comparison only uses the cases both runs have, since a case added or removed changes the numbers without any change in the review. The report shows precision, recall and noise before and after, and lists the cases added and removed. When precision on those cases is lower, by any amount, the command exits with 3: the change being measured should not be merged as it is. It exits with 2 when a review could not be made.
 
 The summary of the first run, `2026-11-08-gemini-3.5-flash-lite.json`, was written later from the per-case table of its report. That is exact: every review of that run completed, and each case expects at most one problem.
+
+The run of December 30, 2026, `2026-12-30-gemini-3.5-flash-lite.md`, is the first one on the 30 cases: precision 77 %, recall 64 %, noise 0. Compared on the first 10 cases, precision went from 100 % to 93 %. One finding explains the drop: the model also reported the fake secret of `kotlin-hardcoded-secret`, which FirstPass already reports itself. Since then, a security finding of the model on the line of a secret found by the redactor is dropped, and that report is the baseline of the next runs.
 
 ## On GitHub
 

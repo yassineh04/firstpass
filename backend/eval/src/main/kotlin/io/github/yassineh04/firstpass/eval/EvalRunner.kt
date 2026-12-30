@@ -61,7 +61,8 @@ internal class EvalRunner(
                     ?.mapNotNull { it.model }
                     .orEmpty()
                     .distinct(),
-            failedBatches = report?.failedBatches?.size ?: 0,
+            failures = report?.failedBatches?.map { BatchFailure(it.provider, it.reason) }.orEmpty(),
+            quotaReason = (outcome as? ReviewOutcome.QuotaExceeded)?.reason,
         )
     }
 }
