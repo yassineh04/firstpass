@@ -237,8 +237,9 @@ class ReviewOrchestrator(
                 }
 
         private fun report(): ReviewReport {
-            val anchoredFindings = prepared.secrets + anchored
-            val unique = Deduplicator.deduplicate(anchoredFindings + unanchored, request.alreadyPublished)
+            val anchoredFindings = prepared.secrets + SecretFindings.withoutRepeats(anchored, prepared.secrets)
+            val outsideFindings = SecretFindings.withoutRepeats(unanchored, prepared.secrets)
+            val unique = Deduplicator.deduplicate(anchoredFindings + outsideFindings, request.alreadyPublished)
             val anchoredSet = anchoredFindings.toSet()
             val (inline, outside) = unique.partition { it in anchoredSet }
             val ranked = FindingRanker.rank(inline, outside, request.settings.maxComments)

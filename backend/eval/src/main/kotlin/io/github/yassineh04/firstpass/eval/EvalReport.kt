@@ -22,6 +22,7 @@ internal data class EvalSettings(
  */
 internal object EvalReport {
     private const val NO_ANSWER = "No model call got an answer, so there is nothing to compare."
+    private const val ONLY_COMPLETED = "Reviews that completed only, like the metrics."
     private val UNSAFE_IN_FILE_NAME = Regex("[^A-Za-z0-9._-]+")
 
     fun markdown(
@@ -35,6 +36,7 @@ internal object EvalReport {
             metricsSection(Metrics.of(runs)),
             ComparisonSection.markdown(comparison),
             caseSection(runs),
+            failureSection(runs),
             detailSection(runs),
             tokenSection(calls),
         ).joinToString("\n\n", postfix = "\n")
@@ -101,7 +103,7 @@ internal object EvalReport {
     }
 
     private fun outcome(caseRuns: List<CaseRun>): String {
-        val failed = caseRuns.sumOf { it.failedBatches }
+        val failed = caseRuns.sumOf { it.failures.size }
         val outcomes = caseRuns.map { it.outcome }.distinct().joinToString(", ")
         return when (failed) {
             0 -> outcomes
@@ -110,16 +112,44 @@ internal object EvalReport {
         }
     }
 
-    /** The problems missed and the findings that matched nothing, to judge them by hand. */
+    /** Each review with a failure, and why: the provider and the reason, never the provider's error text. */
+    private fun failureSection(runs: List<CaseRun>): String {
+        val failures =
+            runs.mapNotNull { run ->
+                val causes =
+                    run.quotaReason?.let { listOf(it.name) }
+                        ?: run.failures.groupingBy { it }.eachCount().map { (failure, count) ->
+                            val batches = if (count == 1) "" else " ($count batches)"
+                            "${failure.provider} ${failure.reason}$batches"
+                        }
+                causes.takeIf { it.isNotEmpty() }?.let {
+                    "- ${run.case.id}, run ${run.run}, ${run.outcome}: ${it.joinToString("; ")}"
+                }
+            }
+        return listOf(
+            "## Failures",
+            "",
+            "Reviews that did not complete are left out of the metrics. " +
+                "In a completed review, the problems of a failed batch count as missed.",
+            "",
+            failures.ifEmpty { listOf("None.") }.joinToString("\n"),
+        ).joinToString("\n")
+    }
+
+    /**
+     * The problems missed and the findings that matched nothing, to judge them by hand. Like the
+     * metrics, they come from the reviews that completed only.
+     */
     private fun detailSection(runs: List<CaseRun>): String {
+        val completed = runs.filter { it.outcome == Outcomes.COMPLETED }
         val missed =
-            runs.flatMap { run ->
+            completed.flatMap { run ->
                 run.match.missed.map {
                     "- ${run.case.id}, run ${run.run}: ${it.path}:${it.line} (${it.category.wireName})"
                 }
             }
         val extra =
-            runs.flatMap { run ->
+            completed.flatMap { run ->
                 run.match.extra.map {
                     "- ${run.case.id}, run ${run.run}: ${it.path}:${it.line} " +
                         "(${it.category.wireName}, ${it.severity.wireName}) \"${it.title}\""
@@ -128,9 +158,13 @@ internal object EvalReport {
         return listOf(
             "## Missed problems",
             "",
+            ONLY_COMPLETED,
+            "",
             missed.ifEmpty { listOf("None.") }.joinToString("\n"),
             "",
             "## Findings that matched no expected problem",
+            "",
+            ONLY_COMPLETED,
             "",
             extra.ifEmpty { listOf("None.") }.joinToString("\n"),
         ).joinToString("\n")

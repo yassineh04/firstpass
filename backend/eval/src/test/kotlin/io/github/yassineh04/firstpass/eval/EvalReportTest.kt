@@ -1,6 +1,8 @@
 package io.github.yassineh04.firstpass.eval
 
 import io.github.yassineh04.firstpass.core.finding.Category
+import io.github.yassineh04.firstpass.core.quota.QuotaReason
+import io.github.yassineh04.firstpass.core.review.LlmFailure
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
@@ -45,7 +47,7 @@ class EvalReportTest {
                     "unavailable",
                     emptyList(),
                     CaseMatch(emptyList(), emptyList(), emptyList()),
-                    failedBatches = 1,
+                    failures = listOf(BatchFailure("groq", LlmFailure.UNAVAILABLE)),
                 ),
             )
         val calls =
@@ -65,6 +67,52 @@ class EvalReportTest {
         report shouldContain "| kotlin-bug | 1 | 1 | 1 | completed |"
         report shouldContain "| clean-change | 0 | 0 | 0 | unavailable (1 failed batch) |"
         report shouldContain "| 2 | 2000 | 2400 | 1.20 |"
+    }
+
+    @Test
+    fun `lists the failures with their provider and reason, and the missed problems of completed reviews only`() {
+        val bug = EvalCase("kotlin-bug", "Title", "Description", "", listOf(expected(PATH, 10)))
+        val clean = EvalCase("clean-change", "Title", "Description", "", emptyList())
+        val missed = CaseMatch(emptyList(), listOf(expected(PATH, 10)), emptyList())
+        val nothing = CaseMatch(emptyList(), emptyList(), emptyList())
+        val rateLimited = BatchFailure("gemini", LlmFailure.RATE_LIMITED)
+        val runs =
+            listOf(
+                CaseRun(bug, 1, "completed", emptyList(), missed),
+                CaseRun(bug, 2, "unavailable", emptyList(), missed, failures = listOf(rateLimited, rateLimited)),
+                CaseRun(
+                    bug,
+                    3,
+                    "completed",
+                    emptyList(),
+                    missed,
+                    failures = listOf(BatchFailure("groq", LlmFailure.INVALID_OUTPUT)),
+                ),
+                CaseRun(clean, 1, "quota_exceeded", emptyList(), nothing, quotaReason = QuotaReason.PROVIDER_TOKENS),
+            )
+
+        val report = EvalReport.markdown(settings, runs, emptyList())
+
+        report shouldContain
+            "## Failures\n\n" +
+            "Reviews that did not complete are left out of the metrics. " +
+            "In a completed review, the problems of a failed batch count as missed.\n\n" +
+            "- kotlin-bug, run 2, unavailable: gemini RATE_LIMITED (2 batches)\n" +
+            "- kotlin-bug, run 3, completed: groq INVALID_OUTPUT\n" +
+            "- clean-change, run 1, quota_exceeded: PROVIDER_TOKENS\n"
+        report shouldContain
+            "## Missed problems\n\n" +
+            "Reviews that completed only, like the metrics.\n\n" +
+            "- kotlin-bug, run 1: $PATH:10 (bug)\n" +
+            "- kotlin-bug, run 3: $PATH:10 (bug)\n\n"
+        report.indexOf("## Failures") shouldBeGreaterThan report.indexOf("## Per case")
+        report.indexOf("## Failures") shouldBeLessThan report.indexOf("## Missed problems")
+    }
+
+    @Test
+    fun `says when no review had a failure`() {
+        EvalReport.markdown(settings, emptyList(), emptyList()) shouldContain
+            "count as missed.\n\nNone."
     }
 
     @Test

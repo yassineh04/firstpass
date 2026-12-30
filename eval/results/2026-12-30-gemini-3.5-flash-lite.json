@@ -1,0 +1,218 @@
+{
+  "date" : "2026-12-30",
+  "provider" : "gemini",
+  "model" : "gemini-3.5-flash-lite",
+  "promptVersion" : "1",
+  "runs" : 2,
+  "cases" : [ {
+    "id" : "clean-add-test",
+    "clean" : true,
+    "completedRuns" : 2,
+    "expected" : 0,
+    "matched" : 0,
+    "published" : 0
+  }, {
+    "id" : "clean-extract-constant",
+    "clean" : true,
+    "completedRuns" : 2,
+    "expected" : 0,
+    "matched" : 0,
+    "published" : 0
+  }, {
+    "id" : "clean-java-guard-clauses",
+    "clean" : true,
+    "completedRuns" : 2,
+    "expected" : 0,
+    "matched" : 0,
+    "published" : 0
+  }, {
+    "id" : "clean-kdoc",
+    "clean" : true,
+    "completedRuns" : 2,
+    "expected" : 0,
+    "matched" : 0,
+    "published" : 0
+  }, {
+    "id" : "clean-refactor",
+    "clean" : true,
+    "completedRuns" : 2,
+    "expected" : 0,
+    "matched" : 0,
+    "published" : 0
+  }, {
+    "id" : "clean-rename",
+    "clean" : true,
+    "completedRuns" : 2,
+    "expected" : 0,
+    "matched" : 0,
+    "published" : 0
+  }, {
+    "id" : "clean-ts-rename",
+    "clean" : true,
+    "completedRuns" : 2,
+    "expected" : 0,
+    "matched" : 0,
+    "published" : 0
+  }, {
+    "id" : "clean-vue-computed",
+    "clean" : true,
+    "completedRuns" : 2,
+    "expected" : 0,
+    "matched" : 0,
+    "published" : 0
+  }, {
+    "id" : "java-string-equality",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  }, {
+    "id" : "java-swallowed-exception",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 0,
+    "published" : 2
+  }, {
+    "id" : "java-unclosed-resource",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  }, {
+    "id" : "java-unsafe-deserialization",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  }, {
+    "id" : "java-untested-proration",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 0,
+    "published" : 1
+  }, {
+    "id" : "kotlin-blocking-call-in-coroutine",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 0,
+    "published" : 2
+  }, {
+    "id" : "kotlin-hardcoded-secret",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 3
+  }, {
+    "id" : "kotlin-list-contains-in-loop",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  }, {
+    "id" : "kotlin-missing-access-control",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  }, {
+    "id" : "kotlin-n-plus-one",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 1,
+    "published" : 1
+  }, {
+    "id" : "kotlin-not-null-assertion",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  }, {
+    "id" : "kotlin-off-by-one",
+    "clean" : false,
+    "completedRuns" : 1,
+    "expected" : 1,
+    "matched" : 1,
+    "published" : 1
+  }, {
+    "id" : "kotlin-path-traversal",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  }, {
+    "id" : "kotlin-shared-mutable-state",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 0,
+    "published" : 2
+  }, {
+    "id" : "kotlin-sql-injection",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  }, {
+    "id" : "kotlin-unbounded-list",
+    "clean" : false,
+    "completedRuns" : 1,
+    "expected" : 1,
+    "matched" : 1,
+    "published" : 1
+  }, {
+    "id" : "kotlin-untested-discount-rules",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 0,
+    "published" : 0
+  }, {
+    "id" : "ts-missing-await",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  }, {
+    "id" : "ts-untested-installments",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 0,
+    "published" : 0
+  }, {
+    "id" : "vue-destructured-store",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 1,
+    "published" : 1
+  }, {
+    "id" : "vue-missing-v-for-key",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 1,
+    "published" : 1
+  }, {
+    "id" : "vue-v-html-user-input",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  } ]
+}
