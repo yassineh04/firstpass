@@ -1,0 +1,22 @@
+diff --git a/src/main/kotlin/com/example/pricing/DiscountPolicy.kt b/src/main/kotlin/com/example/pricing/DiscountPolicy.kt
+index 4d6c2d3..cdd11e9 100644
+--- a/src/main/kotlin/com/example/pricing/DiscountPolicy.kt
++++ b/src/main/kotlin/com/example/pricing/DiscountPolicy.kt
+@@ -8,3 +8,17 @@ import java.time.temporal.ChronoUnit
+ class DiscountPolicy {
+     fun memberDiscount(item: Item): BigDecimal = if (item.onSale) BigDecimal.ZERO else item.price * MEMBER_RATE
++
++    /** 5 % from 2 years of membership, 10 % from 5 years, 15 % from 10 years; never on sale items. */
++    fun loyaltyDiscount(customer: Customer, item: Item, today: LocalDate): BigDecimal {
++        if (item.onSale) return BigDecimal.ZERO
++        val years = ChronoUnit.YEARS.between(customer.memberSince, today)
++        val rate =
++            when {
++                years >= 10 -> BigDecimal("0.15")
++                years >= 5 -> BigDecimal("0.10")
++                years >= 2 -> BigDecimal("0.05")
++                else -> BigDecimal.ZERO
++            }
++        return (item.price * rate).setScale(2, RoundingMode.HALF_EVEN)
++    }
+ }

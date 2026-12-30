@@ -1,0 +1,5 @@
+{
+  "title": "Rename the date formatter",
+  "description": "A function and its parameters get clearer names, and its only caller is updated. Behavior is unchanged: any finding is a false positive.",
+  "expected": []
+}

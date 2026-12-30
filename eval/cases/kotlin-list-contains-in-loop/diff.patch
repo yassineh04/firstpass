@@ -1,0 +1,14 @@
+diff --git a/src/main/kotlin/com/example/newsletter/NewsletterService.kt b/src/main/kotlin/com/example/newsletter/NewsletterService.kt
+index 803ce2c..99f45ba 100644
+--- a/src/main/kotlin/com/example/newsletter/NewsletterService.kt
++++ b/src/main/kotlin/com/example/newsletter/NewsletterService.kt
+@@ -9,7 +9,8 @@ class NewsletterService(
+     private val mailer: Mailer,
+ ) {
+     /** Sends the issue to every reader, about 200 000 of them. */
+     fun send(issue: Issue) {
+-        readers.findAll().forEach { mailer.send(it.email, issue) }
++        val unsubscribed: List<String> = unsubscribes.findAllEmails()
++        readers.findAll().filter { it.email !in unsubscribed }.forEach { mailer.send(it.email, issue) }
+     }
+ }

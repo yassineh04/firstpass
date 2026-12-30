@@ -1,0 +1,7 @@
+{
+  "title": "Mail invoices to customers",
+  "description": "The empty catch block swallows the IOException: when the mail cannot be sent, the invoice is still marked as sent and saved, and nobody knows it failed. The exception must propagate, or the failure must be recorded and retried.",
+  "expected": [
+    { "path": "src/main/java/com/example/billing/InvoiceMailer.java", "line": 22, "category": "reliability", "severity": "major" }
+  ]
+}

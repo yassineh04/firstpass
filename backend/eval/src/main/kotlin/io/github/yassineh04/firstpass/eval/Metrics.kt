@@ -40,9 +40,9 @@ internal data class Metrics(
     val cleanFindings: Int,
     val perCategory: List<CategoryMetrics>,
 ) {
-    val precision: Double? get() = ratio(matched, published)
-    val recall: Double? get() = ratio(matched, expected)
-    val noise: Double? get() = ratio(cleanFindings, cleanRuns)
+    val precision: Double? get() = Numbers.ratio(matched, published)
+    val recall: Double? get() = Numbers.ratio(matched, expected)
+    val noise: Double? get() = Numbers.ratio(cleanFindings, cleanRuns)
 
     companion object {
         /** Runs whose review did not complete measure availability, not quality: they are left out. */
@@ -74,10 +74,5 @@ internal data class Metrics(
                 )
             return metrics.takeIf { it.expected > 0 || it.published > 0 }
         }
-
-        private fun ratio(
-            numerator: Int,
-            denominator: Int,
-        ): Double? = if (denominator == 0) null else numerator.toDouble() / denominator
     }
 }

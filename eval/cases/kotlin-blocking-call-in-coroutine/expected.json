@@ -1,0 +1,7 @@
+{
+  "title": "Retry the price feed",
+  "description": "Thread.sleep in a suspend function blocks the thread of the dispatcher during the back-off, so other coroutines on that thread cannot run. It should be delay(), which suspends without blocking.",
+  "expected": [
+    { "path": "src/main/kotlin/com/example/prices/PriceFeedClient.kt", "line": 17, "category": "performance", "severity": "major" }
+  ]
+}

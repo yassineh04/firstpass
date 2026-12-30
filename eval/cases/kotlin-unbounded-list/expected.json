@@ -1,0 +1,7 @@
+{
+  "title": "Export the audit log",
+  "description": "The export loads every audit event at once, in one list, while the table grows with every request: memory and response time grow without limit. The existing endpoint pages its results; the export should page or stream them too.",
+  "expected": [
+    { "path": "src/main/kotlin/com/example/audit/AuditController.kt", "line": 17, "category": "performance", "severity": "major" }
+  ]
+}

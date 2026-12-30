@@ -1,0 +1,78 @@
+{
+  "date" : "2026-11-08",
+  "provider" : "gemini",
+  "model" : "gemini-3.5-flash-lite",
+  "promptVersion" : "1",
+  "runs" : 2,
+  "cases" : [ {
+    "id" : "clean-refactor",
+    "clean" : true,
+    "completedRuns" : 2,
+    "expected" : 0,
+    "matched" : 0,
+    "published" : 0
+  }, {
+    "id" : "clean-rename",
+    "clean" : true,
+    "completedRuns" : 2,
+    "expected" : 0,
+    "matched" : 0,
+    "published" : 0
+  }, {
+    "id" : "java-string-equality",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  }, {
+    "id" : "java-unclosed-resource",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  }, {
+    "id" : "kotlin-hardcoded-secret",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  }, {
+    "id" : "kotlin-n-plus-one",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  }, {
+    "id" : "kotlin-not-null-assertion",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  }, {
+    "id" : "kotlin-off-by-one",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  }, {
+    "id" : "kotlin-sql-injection",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  }, {
+    "id" : "ts-missing-await",
+    "clean" : false,
+    "completedRuns" : 2,
+    "expected" : 2,
+    "matched" : 2,
+    "published" : 2
+  } ]
+}

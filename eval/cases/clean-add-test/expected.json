@@ -1,0 +1,5 @@
+{
+  "title": "Test the cart subtotal",
+  "description": "Adds a unit test for existing code, and nothing else. Any finding is a false positive.",
+  "expected": []
+}

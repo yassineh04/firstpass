@@ -1,0 +1,20 @@
+diff --git a/src/main/kotlin/com/example/checkout/CheckoutService.kt b/src/main/kotlin/com/example/checkout/CheckoutService.kt
+index 3d32c1f..d7d37ab 100644
+--- a/src/main/kotlin/com/example/checkout/CheckoutService.kt
++++ b/src/main/kotlin/com/example/checkout/CheckoutService.kt
+@@ -7,7 +7,14 @@ import java.math.BigDecimal
+ @Service
+ class CheckoutService(
+     private val pricing: PricingClient,
+     private val receipts: ReceiptRepository,
+ ) {
+-    fun checkout(cart: Cart): Receipt = receipts.save(Receipt(cart.id, pricing.total(cart.items)))
++    private lateinit var cart: Cart
++
++    fun checkout(cart: Cart): Receipt {
++        this.cart = cart
++        return receipts.save(Receipt(this.cart.id, total()))
++    }
++
++    private fun total(): BigDecimal = pricing.total(cart.items)
+ }

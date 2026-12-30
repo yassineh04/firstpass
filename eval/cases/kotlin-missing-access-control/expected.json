@@ -1,0 +1,7 @@
+{
+  "title": "Add document deletion",
+  "description": "Reading a document checks that the user owns it, but deleting does not: any signed-in user can delete anyone's document by guessing its id (broken access control). The delete endpoint needs the same owner check.",
+  "expected": [
+    { "path": "src/main/kotlin/com/example/documents/DocumentController.kt", "line": 24, "category": "security", "severity": "critical" }
+  ]
+}

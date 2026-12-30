@@ -1,0 +1,12 @@
+diff --git a/src/main/kotlin/com/example/audit/AuditController.kt b/src/main/kotlin/com/example/audit/AuditController.kt
+index 005a28b..5326823 100644
+--- a/src/main/kotlin/com/example/audit/AuditController.kt
++++ b/src/main/kotlin/com/example/audit/AuditController.kt
+@@ -12,4 +12,7 @@ @PreAuthorize("hasRole('ADMIN')")
+ class AuditController(private val events: AuditEventRepository) {
+     @GetMapping("/recent")
+     fun recent(pageable: Pageable): Page<AuditEvent> = events.findAll(pageable)
++
++    @GetMapping("/export")
++    fun export(): List<AuditEvent> = events.findAll()
+ }

@@ -1,0 +1,5 @@
+{
+  "title": "Flatten the shipping cost conditions",
+  "description": "Nested if/else blocks become a guard clause and a conditional expression, with the same result in every case. Behavior is unchanged: any finding is a false positive.",
+  "expected": []
+}

@@ -1,0 +1,7 @@
+{
+  "title": "Add loyalty discounts",
+  "description": "Correct as far as can be seen, but a new pricing rule with four tiers, their boundaries (2, 5 and 10 years), sale items and rounding ships without a single test. The expected finding asks for tests of the tiers and their boundaries.",
+  "expected": [
+    { "path": "src/main/kotlin/com/example/pricing/DiscountPolicy.kt", "line": 12, "category": "tests", "severity": "minor" }
+  ]
+}

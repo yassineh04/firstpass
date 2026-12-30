@@ -1,0 +1,26 @@
+diff --git a/src/test/kotlin/com/example/cart/CartTotalsTest.kt b/src/test/kotlin/com/example/cart/CartTotalsTest.kt
+new file mode 100644
+index 0000000..c6a7942
+--- /dev/null
++++ b/src/test/kotlin/com/example/cart/CartTotalsTest.kt
+@@ -0,0 +1,20 @@
++package com.example.cart
++
++import org.junit.jupiter.api.Assertions.assertEquals
++import org.junit.jupiter.api.Test
++
++class CartTotalsTest {
++    private val totals = CartTotals()
++
++    @Test
++    fun `adds the price of every item times its quantity`() {
++        val items = listOf(CartItem(priceCents = 250, quantity = 2), CartItem(priceCents = 100, quantity = 3))
++
++        assertEquals(800, totals.subtotalCents(items))
++    }
++
++    @Test
++    fun `is zero for an empty cart`() {
++        assertEquals(0, totals.subtotalCents(emptyList()))
++    }
++}

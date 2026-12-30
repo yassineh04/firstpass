@@ -1,6 +1,8 @@
 package io.github.yassineh04.firstpass.eval
 
 import io.github.yassineh04.firstpass.core.finding.Category
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -63,6 +65,15 @@ class EvalReportTest {
         report shouldContain "| kotlin-bug | 1 | 1 | 1 | completed |"
         report shouldContain "| clean-change | 0 | 0 | 0 | unavailable (1 failed batch) |"
         report shouldContain "| 2 | 2000 | 2400 | 1.20 |"
+    }
+
+    @Test
+    fun `puts the comparison with the previous run between the metrics and the cases`() {
+        val report = EvalReport.markdown(settings, emptyList(), emptyList(), comparison = null)
+
+        report shouldContain "## Comparison with the previous run\n\nNo previous run to compare with."
+        report.indexOf("## Comparison") shouldBeGreaterThan report.indexOf("## Per category")
+        report.indexOf("## Comparison") shouldBeLessThan report.indexOf("## Per case")
     }
 
     @Test

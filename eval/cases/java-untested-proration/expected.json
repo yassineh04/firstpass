@@ -1,0 +1,7 @@
+{
+  "title": "Credit unused days on plan changes",
+  "description": "Correct as far as can be seen, but a proration rule with date arithmetic, clamping and rounding of money ships without a test. The expected finding asks for tests: change on the first and last day, before the period, rounding.",
+  "expected": [
+    { "path": "src/main/java/com/example/subscriptions/Proration.java", "line": 13, "category": "tests", "severity": "minor" }
+  ]
+}

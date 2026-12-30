@@ -1,0 +1,17 @@
+diff --git a/src/main/kotlin/com/example/blog/SlugGenerator.kt b/src/main/kotlin/com/example/blog/SlugGenerator.kt
+index c23296d..11c1092 100644
+--- a/src/main/kotlin/com/example/blog/SlugGenerator.kt
++++ b/src/main/kotlin/com/example/blog/SlugGenerator.kt
+@@ -5,8 +5,12 @@ import java.text.Normalizer
+ class SlugGenerator {
++    /**
++     * The URL slug of [title]: accents removed, lower case, and every run of characters that are
++     * not letters or digits replaced by a single hyphen, with no hyphen at either end.
++     */
+     fun slugOf(title: String): String =
+         Normalizer
+             .normalize(title, Normalizer.Form.NFD)
+             .replace(COMBINING_MARKS, "")
+             .lowercase()
+             .replace(NOT_LETTER_OR_DIGIT, "-")
+             .trim('-')

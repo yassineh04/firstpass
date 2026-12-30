@@ -5,6 +5,7 @@ import io.github.yassineh04.firstpass.core.diff.AddedLine
 import io.github.yassineh04.firstpass.core.diff.DiffAnnotator
 import io.github.yassineh04.firstpass.core.diff.UnifiedDiffParser
 import io.github.yassineh04.firstpass.core.filter.FileFilter
+import io.github.yassineh04.firstpass.core.finding.Category
 import io.github.yassineh04.firstpass.core.review.ReviewProvider
 import io.github.yassineh04.firstpass.core.settings.ReviewSettings
 import io.github.yassineh04.firstpass.llm.FakeLlmClient
@@ -15,7 +16,9 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
+import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Clock
 
@@ -24,11 +27,54 @@ class EvalCasesTest {
     private val cases = CaseLoader.load(CASES)
 
     @Test
-    fun `there are 10 cases, of which 2 clean ones, each named for what it holds`() {
-        cases.size shouldBe 10
-        cases.filter { it.clean }.map { it.id } shouldContainExactly listOf("clean-refactor", "clean-rename")
+    fun `there are 30 cases, of which 8 clean ones, each named for what it holds`() {
+        cases.size shouldBe 30
+        cases.filter { it.clean }.map { it.id } shouldContainExactly
+            listOf(
+                "clean-add-test",
+                "clean-extract-constant",
+                "clean-java-guard-clauses",
+                "clean-kdoc",
+                "clean-refactor",
+                "clean-rename",
+                "clean-ts-rename",
+                "clean-vue-computed",
+            )
         for (case in cases) {
             withClue(case.id) { case.clean shouldBe case.id.startsWith("clean-") }
+        }
+    }
+
+    @Test
+    fun `the 22 other cases expect one problem each, spread over the categories of the review`() {
+        val problems = cases.flatMap { it.expected }
+
+        cases.filterNot { it.clean }.forEach { withClue(it.id) { it.expected.size shouldBe 1 } }
+        problems.groupingBy { it.category }.eachCount() shouldBe
+            mapOf(
+                Category.BUG to 7,
+                Category.SECURITY to 6,
+                Category.PERFORMANCE to 4,
+                Category.RELIABILITY to 2,
+                Category.TESTS to 3,
+            )
+    }
+
+    @Test
+    fun `every summary in the results can be read, and gives the metrics of the report beside it`() {
+        val summaries =
+            Files.list(RESULTS).use { files -> files.filter { it.fileName.toString().endsWith(".json") }.toList() }
+
+        summaries.shouldNotBeEmpty()
+        for (file in summaries) {
+            val scores = Scores.of(SummaryFiles.read(file).cases)
+            val report = Files.readString(file.resolveSibling(file.fileName.toString().removeSuffix(".json") + ".md"))
+            withClue(file.fileName) {
+                report shouldContain
+                    "| Precision | ${Numbers.fraction(scores.precision, scores.matched, scores.published)} |"
+                report shouldContain "| Recall | ${Numbers.fraction(scores.recall, scores.matched, scores.expected)} |"
+                report shouldContain "| Noise | ${Numbers.decimal(scores.noise)} findings per clean case |"
+            }
         }
     }
 
@@ -97,7 +143,8 @@ class EvalCasesTest {
     }
 
     private companion object {
-        /** Tests run in backend/eval; the cases live at the repository root. */
+        /** Tests run in backend/eval; the cases and the results live at the repository root. */
         val CASES: Path = Path.of("..", "..", "eval", "cases")
+        val RESULTS: Path = Path.of("..", "..", "eval", "results")
     }
 }

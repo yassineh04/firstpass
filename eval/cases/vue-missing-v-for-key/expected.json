@@ -1,0 +1,7 @@
+{
+  "title": "Render todo rows with a component",
+  "description": "The v-for loses its key when the list items become TodoRow components, which keep local state such as an edit in progress. Without a key Vue reuses components by position: after a removal, that state moves to the wrong todo.",
+  "expected": [
+    { "path": "frontend/src/components/TodoList.vue", "line": 12, "category": "bug", "severity": "minor" }
+  ]
+}

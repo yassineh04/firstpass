@@ -23,8 +23,10 @@ class EvalArgumentsTest {
                 "r.md",
                 "--pause",
                 "0",
+                "--baseline",
+                "b.json",
             ),
-        ) shouldBe EvalArguments("gemini", "m", 3, Path.of("x"), Path.of("r.md"), 0)
+        ) shouldBe EvalArguments("gemini", "m", 3, Path.of("x"), Path.of("r.md"), 0, Path.of("b.json"))
         EvalArguments.parse(emptyList()) shouldBe EvalArguments()
         EvalArguments().cases shouldBe Path.of("eval", "cases")
     }
