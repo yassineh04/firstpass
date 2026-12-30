@@ -1,0 +1,12 @@
+diff --git a/frontend/src/components/CommentItem.vue b/frontend/src/components/CommentItem.vue
+index 653df97..cf94a59 100644
+--- a/frontend/src/components/CommentItem.vue
++++ b/frontend/src/components/CommentItem.vue
+@@ -7,6 +7,6 @@
+ <template>
+   <article class="comment">
+     <h3>{{ comment.author }}</h3>
+-    <p>{{ comment.body }}</p>
++    <p v-html="comment.body"></p>
+   </article>
+ </template>

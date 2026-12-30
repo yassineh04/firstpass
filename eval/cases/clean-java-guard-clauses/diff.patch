@@ -1,0 +1,21 @@
+diff --git a/src/main/java/com/example/shipping/ShippingRates.java b/src/main/java/com/example/shipping/ShippingRates.java
+index bab2df5..154f2da 100644
+--- a/src/main/java/com/example/shipping/ShippingRates.java
++++ b/src/main/java/com/example/shipping/ShippingRates.java
+@@ -17,12 +17,7 @@ public final class ShippingRates {
+     public BigDecimal shippingCost(Order order) {
+-        if (order.items().isEmpty()) {
+-            return BigDecimal.ZERO;
+-        } else {
+-            if (order.isExpress()) {
+-                return EXPRESS_RATE;
+-            } else {
+-                return STANDARD_RATE;
+-            }
+-        }
++        if (order.items().isEmpty()) {
++            return BigDecimal.ZERO;
++        }
++        return order.isExpress() ? EXPRESS_RATE : STANDARD_RATE;
+     }
+ }

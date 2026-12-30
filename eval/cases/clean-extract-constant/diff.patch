@@ -1,0 +1,14 @@
+diff --git a/src/main/kotlin/com/example/auth/SessionPolicy.kt b/src/main/kotlin/com/example/auth/SessionPolicy.kt
+index 4864472..1fe6309 100644
+--- a/src/main/kotlin/com/example/auth/SessionPolicy.kt
++++ b/src/main/kotlin/com/example/auth/SessionPolicy.kt
+@@ -5,4 +5,7 @@ import java.time.Duration
+ class SessionPolicy(private val clock: Clock) {
+-    fun isExpired(session: Session): Boolean =
+-        Duration.between(session.lastSeen, clock.instant()) > Duration.ofMinutes(30)
++    fun isExpired(session: Session): Boolean = Duration.between(session.lastSeen, clock.instant()) > IDLE_TIMEOUT
++
++    private companion object {
++        val IDLE_TIMEOUT: Duration = Duration.ofMinutes(30)
++    }
+ }

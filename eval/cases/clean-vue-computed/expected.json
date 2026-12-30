@@ -1,0 +1,5 @@
+{
+  "title": "Count order items in a computed property",
+  "description": "An expression moves from the template to a computed property with the same logic. Behavior is unchanged: any finding is a false positive.",
+  "expected": []
+}

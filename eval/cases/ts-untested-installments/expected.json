@@ -1,0 +1,7 @@
+{
+  "title": "Split payments into installments",
+  "description": "Correct as far as can be seen, but money-splitting logic with a remainder, negative totals and input validation ships without a test. The expected finding asks for tests, for example that the parts always add up to the total.",
+  "expected": [
+    { "path": "frontend/src/utils/installments.ts", "line": 2, "category": "tests", "severity": "minor" }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "title": "Document the slug generator",
+  "description": "Adds a KDoc comment that describes what the function does. No code changes: any finding is a false positive.",
+  "expected": []
+}

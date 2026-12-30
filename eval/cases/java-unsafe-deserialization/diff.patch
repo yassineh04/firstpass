@@ -1,0 +1,30 @@
+diff --git a/src/main/java/com/example/carts/CartImportController.java b/src/main/java/com/example/carts/CartImportController.java
+new file mode 100644
+index 0000000..c6815b1
+--- /dev/null
++++ b/src/main/java/com/example/carts/CartImportController.java
+@@ -0,0 +1,24 @@
++package com.example.carts;
++
++import jakarta.servlet.http.HttpServletRequest;
++import java.io.IOException;
++import java.io.ObjectInputStream;
++import org.springframework.web.bind.annotation.PostMapping;
++import org.springframework.web.bind.annotation.RestController;
++
++@RestController
++public class CartImportController {
++    private final CartService carts;
++
++    public CartImportController(CartService carts) {
++        this.carts = carts;
++    }
++
++    @PostMapping("/carts/import")
++    public void importCart(HttpServletRequest request) throws IOException, ClassNotFoundException {
++        try (ObjectInputStream input = new ObjectInputStream(request.getInputStream())) {
++            Cart cart = (Cart) input.readObject();
++            carts.save(cart);
++        }
++    }
++}

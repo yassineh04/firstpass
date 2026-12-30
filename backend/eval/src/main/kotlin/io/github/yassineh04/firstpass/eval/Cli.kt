@@ -22,8 +22,10 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * The command line of the eval module. `review` sends one patch file through the same review as
- * the GitHub App, with providers chosen locally, and prints the result as JSON. Exit codes: 0 when
- * the review completed, 1 for a usage error, 2 when no review could be made.
+ * the GitHub App, with providers chosen locally, and prints the result as JSON. `eval` measures
+ * review quality on known cases and compares with the previous run. Exit codes: 0 when every
+ * review completed, 1 for a usage error, 2 when a review could not be made, 3 when precision
+ * dropped compared with the previous run.
  */
 internal class Cli(
     private val settings: Map<String, String>,
@@ -84,6 +86,10 @@ internal class Cli(
 
     private fun evaluate(arguments: EvalArguments): Int {
         val cases = CaseLoader.load(arguments.cases)
+        // Read before any model call: a summary that cannot be read must not waste the free quota.
+        val baseline =
+            (arguments.baseline ?: SummaryFiles.latest(arguments.output?.toAbsolutePath()?.parent ?: RESULTS))
+                ?.let { it to SummaryFiles.read(it) }
         val provider = providerName(arguments.provider)
         val pauseSeconds = arguments.pauseSeconds ?: if (provider == DEFAULT_PROVIDER) 0 else REMOTE_PAUSE_SECONDS
         val pacer = Pacer(pauseSeconds.seconds)
@@ -102,14 +108,23 @@ internal class Cli(
                 .ifEmpty { provider }
         val evalSettings =
             EvalSettings(LocalDate.now(clock), provider, model, PromptBuilder.PROMPT_VERSION, arguments.runs)
-        val output = arguments.output ?: Path.of("eval", "results", EvalReport.fileName(evalSettings))
-        writeFile(output, EvalReport.markdown(evalSettings, runs, calls))
+        val output = arguments.output ?: RESULTS.resolve(EvalReport.fileName(evalSettings))
+        val summary = EvalSummary.of(evalSettings, runs)
+        val comparison =
+            baseline?.let { (file, previous) -> Comparison.of(file.fileName.toString(), previous, summary) }
+        writeFile(output, EvalReport.markdown(evalSettings, runs, calls, comparison))
+        writeFile(SummaryFiles.besides(output), SummaryFiles.json(summary), "Summary")
         val metrics = Metrics.of(runs)
         err.println(
             "Precision ${Numbers.percent(metrics.precision)}, recall ${Numbers.percent(metrics.recall)}, " +
                 "noise ${Numbers.decimal(metrics.noise)} findings per clean case.",
         )
-        return if (runs.all { it.outcome == Outcomes.COMPLETED }) EXIT_OK else EXIT_NOT_REVIEWED
+        comparison?.let { err.println(describe(it)) }
+        return when {
+            comparison?.precisionDropped == true -> EXIT_PRECISION_DROPPED
+            runs.all { it.outcome == Outcomes.COMPLETED } -> EXIT_OK
+            else -> EXIT_NOT_REVIEWED
+        }
     }
 
     private fun providerName(option: String?): String =
@@ -132,10 +147,23 @@ internal class Cli(
     private fun writeFile(
         file: Path,
         text: String,
+        label: String = "Report",
     ) {
         file.toAbsolutePath().parent?.let { Files.createDirectories(it) }
         Files.writeString(file, text, Charsets.UTF_8)
-        err.println("Report written to ${file.toAbsolutePath()}")
+        err.println("$label written to ${file.toAbsolutePath()}")
+    }
+
+    private fun describe(comparison: Comparison): String {
+        val compared =
+            "Compared with ${comparison.baseline} on ${comparison.common} case(s): " +
+                "precision ${Numbers.percent(comparison.before.precision)} before, " +
+                "${Numbers.percent(comparison.after.precision)} now."
+        return if (comparison.precisionDropped) {
+            "$compared\nPrecision dropped: the change under test should not be merged as it is."
+        } else {
+            compared
+        }
     }
 
     private fun describe(outcome: ReviewOutcome): String =
@@ -162,8 +190,10 @@ internal class Cli(
         const val EXIT_OK = 0
         const val EXIT_ERROR = 1
         const val EXIT_NOT_REVIEWED = 2
+        const val EXIT_PRECISION_DROPPED = 3
         const val DEFAULT_PROVIDER = "fake"
         const val LOCAL_PULL_REQUEST = 1
+        val RESULTS: Path = Path.of("eval", "results")
 
         /** Gemini's free tier allows 15 requests a minute: one call every 4 seconds stays under it. */
         const val REMOTE_PAUSE_SECONDS = 4
@@ -189,8 +219,11 @@ internal class Cli(
               --runs <n>          runs of each case (default: 2)
               --cases <folder>    folder of the cases (default: eval/cases)
               --pause <seconds>   pause between model calls (default: 4 for a remote provider, 0 for fake)
+              --baseline <file>   summary of the run to compare with (default: the latest .json next to the report)
 
-            The eval report goes to eval/results/<date>-<model>.md unless --output is given.
+            The eval report goes to eval/results/<date>-<model>.md unless --output is given, with a .json
+            summary beside it. Eval compares with the previous run on the cases both have, and exits with 3
+            when precision dropped, or with 2 when a review could not be made.
             Settings come from environment variables first, then from the .env file at the repository root.
             """.trimIndent()
     }

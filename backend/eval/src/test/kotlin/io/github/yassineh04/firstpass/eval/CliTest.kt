@@ -156,8 +156,69 @@ class CliTest {
 
         exit shouldBe 0
         Files.readString(report) shouldContain "# Evaluation of 2026-11-07"
+        Files.readString(report) shouldContain "No previous run to compare with."
+        SummaryFiles.read(dir.resolve("results/report.json")).cases.map { it.id } shouldBe listOf("clean-one")
         stderr() shouldContain "Precision n/a"
         stderr() shouldContain "noise 0.0"
+    }
+
+    @Test
+    fun `compares with the latest summary next to the report, and exits with 3 when precision dropped`() {
+        val cases = bugCase()
+        val results = Files.createDirectories(dir.resolve("results"))
+        writeSummary(results.resolve("2026-10-01-older.json"), matched = 0, published = 1)
+        writeSummary(results.resolve("2026-11-01-previous.json"), matched = 1, published = 1)
+
+        val exit = evaluate(cases, results.resolve("report.md"), scripted(match = true, extra = true))
+
+        exit shouldBe 3
+        val report = Files.readString(results.resolve("report.md"))
+        report shouldContain "2026-11-01-previous.json"
+        report shouldContain "| Precision | 100 % (1/1) | 50 % (1/2) | -50.0 points |"
+        report shouldContain "Precision dropped"
+        stderr() shouldContain "Compared with 2026-11-01-previous.json on 1 case(s): precision 100 % before, 50 % now."
+        stderr() shouldContain "Precision dropped"
+    }
+
+    @Test
+    fun `compares with the summary given by --baseline, and exits with 0 when precision held`() {
+        val cases = bugCase()
+        val baseline = dir.resolve("baseline.json").also { writeSummary(it, matched = 1, published = 2) }
+
+        val exit =
+            evaluate(
+                cases,
+                dir.resolve("results/report.md"),
+                scripted(match = true, extra = false),
+                "--baseline",
+                baseline.toString(),
+            )
+
+        exit shouldBe 0
+        Files.readString(dir.resolve("results/report.md")) shouldContain "Precision did not drop."
+        stderr() shouldContain "Compared with baseline.json on 1 case(s): precision 50 % before, 100 % now."
+    }
+
+    @Test
+    fun `checks the previous run before any model call`() {
+        var calls = 0
+        val counting =
+            LlmPort {
+                calls++
+                LlmResult.Success(ModelReview("Nothing.", emptyList()), "scripted", "m", 1, 1)
+            }
+        val broken = dir.resolve("broken.json").also { Files.writeString(it, "{") }
+
+        val missing =
+            evaluate(bugCase(), dir.resolve("a.md"), counting, "--baseline", dir.resolve("none.json").toString())
+        val unreadable = evaluate(bugCase(), dir.resolve("b.md"), counting, "--baseline", broken.toString())
+
+        missing shouldBe 1
+        unreadable shouldBe 1
+        calls shouldBe 0
+        Files.exists(dir.resolve("a.md")) shouldBe false
+        stderr() shouldContain "not found"
+        stderr() shouldContain "Cannot read"
     }
 
     @Test
@@ -201,6 +262,56 @@ class CliTest {
 
     private fun comment(title: String) =
         ModelComment(PATH, null, 10, Severity.MAJOR, Category.BUG, title, "Expliqué.", null, 0.9)
+
+    /** A case folder with one case that adds two lines and expects a bug on the first one, line 10. */
+    private fun bugCase(): Path {
+        val cases = dir.resolve("cases")
+        Files.createDirectories(cases.resolve("kotlin-bug")).also {
+            Files.writeString(it.resolve("diff.patch"), patchAdding(PATH, "val a = 1", "val b = 2"))
+            Files.writeString(
+                it.resolve("expected.json"),
+                """{"title": "T", "description": "D", "expected": [""" +
+                    """{"path": "$PATH", "line": 10, "category": "bug", "severity": "major"}]}""",
+            )
+        }
+        return cases
+    }
+
+    /** A model that finds the expected bug when [match], and a security problem on line 11 when [extra]. */
+    private fun scripted(
+        match: Boolean,
+        extra: Boolean,
+    ): LlmPort {
+        val comments =
+            listOfNotNull(
+                comment("Wrong total").takeIf { match },
+                ModelComment(PATH, null, 11, Severity.MAJOR, Category.SECURITY, "Leak", "Explained.", null, 0.9)
+                    .takeIf { extra },
+            )
+        return LlmPort { LlmResult.Success(ModelReview("Summary.", comments), "scripted", "m", 1, 1) }
+    }
+
+    private fun writeSummary(
+        file: Path,
+        matched: Int,
+        published: Int,
+    ) {
+        val counts = CaseCounts("kotlin-bug", clean = false, completedRuns = 1, expected = 1, matched, published)
+        Files.writeString(
+            file,
+            SummaryFiles.json(EvalSummary("2026-11-01", "gemini", "gemini-x", "1", 1, listOf(counts))),
+        )
+    }
+
+    private fun evaluate(
+        cases: Path,
+        report: Path,
+        llm: LlmPort,
+        vararg options: String,
+    ): Int =
+        cli(provider = llm).run(
+            listOf("eval", "--cases", cases.toString(), "--runs", "1", "--output", report.toString()) + options,
+        )
 
     private fun stdout() = out.toString(Charsets.UTF_8)
 

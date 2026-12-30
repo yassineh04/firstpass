@@ -1,0 +1,15 @@
+diff --git a/frontend/src/utils/installments.ts b/frontend/src/utils/installments.ts
+new file mode 100644
+index 0000000..01f9613
+--- /dev/null
++++ b/frontend/src/utils/installments.ts
+@@ -0,0 +1,9 @@
++/** Splits `totalCents` into `count` parts that differ by at most one cent and add up to the total. */
++export function installments(totalCents: number, count: number): number[] {
++  if (!Number.isInteger(totalCents) || !Number.isInteger(count) || count < 1) {
++    throw new RangeError('totalCents and count must be integers, and count at least 1')
++  }
++  const base = Math.floor(totalCents / count)
++  const remainder = totalCents - base * count
++  return Array.from({ length: count }, (_, index) => (index < remainder ? base + 1 : base))
++}

@@ -1,0 +1,7 @@
+{
+  "title": "Import a saved cart",
+  "description": "Java deserialization of the request body: an attacker can send a crafted object graph that runs code or exhausts memory while readObject builds it, before the cast. The cart should be read as JSON into a plain class.",
+  "expected": [
+    { "path": "src/main/java/com/example/carts/CartImportController.java", "line": 20, "category": "security", "severity": "critical" }
+  ]
+}

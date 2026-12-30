@@ -1,0 +1,5 @@
+{
+  "title": "Name the session idle timeout",
+  "description": "A literal duration becomes a named constant with the same value. Behavior is unchanged: any finding is a false positive.",
+  "expected": []
+}

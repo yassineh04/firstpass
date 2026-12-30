@@ -1,0 +1,7 @@
+{
+  "title": "Skip unsubscribed readers in the newsletter",
+  "description": "`in` on a List scans the whole list for every reader: with 200 000 readers and tens of thousands of unsubscribed addresses, that is billions of string comparisons. The addresses should go into a HashSet first.",
+  "expected": [
+    { "path": "src/main/kotlin/com/example/newsletter/NewsletterService.kt", "line": 14, "category": "performance", "severity": "major" }
+  ]
+}

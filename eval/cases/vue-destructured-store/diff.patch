@@ -1,0 +1,15 @@
+diff --git a/frontend/src/components/CartSummary.vue b/frontend/src/components/CartSummary.vue
+index 4cb4eeb..1e47b0e 100644
+--- a/frontend/src/components/CartSummary.vue
++++ b/frontend/src/components/CartSummary.vue
+@@ -1,4 +1,4 @@
+ <script setup lang="ts">
+ import { useCartStore } from '@/stores/cart'
+-const cart = useCartStore()
++const { items, total } = useCartStore()
+ </script>
+@@ -6,3 +6,3 @@
+ <template>
+-  <p class="cart-summary"><span>{{ cart.items.length }}</span> <span>{{ cart.total }}</span></p>
++  <p class="cart-summary"><span>{{ items.length }}</span> <span>{{ total }}</span></p>
+ </template>

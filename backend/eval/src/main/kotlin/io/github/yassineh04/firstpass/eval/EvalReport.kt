@@ -2,8 +2,8 @@ package io.github.yassineh04.firstpass.eval
 
 import io.github.yassineh04.firstpass.eval.Numbers.NOT_AVAILABLE
 import io.github.yassineh04.firstpass.eval.Numbers.decimal
+import io.github.yassineh04.firstpass.eval.Numbers.fraction
 import io.github.yassineh04.firstpass.eval.Numbers.median
-import io.github.yassineh04.firstpass.eval.Numbers.percent
 import io.github.yassineh04.firstpass.eval.Numbers.twoDecimals
 import java.time.LocalDate
 
@@ -28,10 +28,12 @@ internal object EvalReport {
         settings: EvalSettings,
         runs: List<CaseRun>,
         calls: List<CallRecord>,
+        comparison: Comparison? = null,
     ): String =
         listOf(
             header(settings, runs),
             metricsSection(Metrics.of(runs)),
+            ComparisonSection.markdown(comparison),
             caseSection(runs),
             detailSection(runs),
             tokenSection(calls),
@@ -68,8 +70,8 @@ internal object EvalReport {
                 "",
                 "| Metric | Value | Target |",
                 "| --- | --- | --- |",
-                "| Precision | ${ratio(metrics.precision, metrics.matched, metrics.published)} | 70 % or more |",
-                "| Recall | ${ratio(metrics.recall, metrics.matched, metrics.expected)} | 60 % or more |",
+                "| Precision | ${fraction(metrics.precision, metrics.matched, metrics.published)} | 70 % or more |",
+                "| Recall | ${fraction(metrics.recall, metrics.matched, metrics.expected)} | 60 % or more |",
                 "| Noise | $noise | 1 or less |",
                 "",
                 "## Per category",
@@ -155,10 +157,4 @@ internal object EvalReport {
                 "highest ${twoDecimals(ratios.last())}.",
         ).joinToString("\n")
     }
-
-    private fun ratio(
-        value: Double?,
-        numerator: Int,
-        denominator: Int,
-    ): String = value?.let { "${percent(it)} ($numerator/$denominator)" } ?: NOT_AVAILABLE
 }

@@ -2,7 +2,10 @@ package io.github.yassineh04.firstpass.eval
 
 import java.nio.file.Path
 
-/** Arguments of the `eval` command. [pauseSeconds] null means: 4 seconds for a remote provider, none for fake. */
+/**
+ * Arguments of the `eval` command. [pauseSeconds] null means: 4 seconds for a remote provider, none
+ * for fake. [baseline] null means: the latest summary in the folder of the report.
+ */
 internal data class EvalArguments(
     val provider: String? = null,
     val model: String? = null,
@@ -10,9 +13,10 @@ internal data class EvalArguments(
     val cases: Path = Path.of("eval", "cases"),
     val output: Path? = null,
     val pauseSeconds: Int? = null,
+    val baseline: Path? = null,
 ) {
     companion object {
-        private val OPTIONS = setOf("--provider", "--model", "--runs", "--cases", "--output", "--pause")
+        private val OPTIONS = setOf("--provider", "--model", "--runs", "--cases", "--output", "--pause", "--baseline")
 
         fun parse(args: List<String>): EvalArguments {
             val parsed = CommandLine.parse(args, OPTIONS)
@@ -30,6 +34,7 @@ internal data class EvalArguments(
                 cases = parsed.options["--cases"]?.let { Path.of(it) } ?: defaults.cases,
                 output = parsed.options["--output"]?.let { Path.of(it) },
                 pauseSeconds = parsed.options["--pause"]?.let { number("--pause", it, minimum = 0) },
+                baseline = parsed.options["--baseline"]?.let { Path.of(it) },
             )
         }
 

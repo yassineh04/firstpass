@@ -1,0 +1,15 @@
+diff --git a/frontend/src/components/TodoList.vue b/frontend/src/components/TodoList.vue
+index 21bad30..4ddf394 100644
+--- a/frontend/src/components/TodoList.vue
++++ b/frontend/src/components/TodoList.vue
+@@ -1,2 +1,3 @@
+ <script setup lang="ts">
++import TodoRow from './TodoRow.vue'
+ import type { Todo } from '@/api/types'
+@@ -9,5 +10,5 @@
+ <template>
+   <ul>
+-    <li v-for="todo in todos" :key="todo.id">{{ todo.title }}</li>
++    <TodoRow v-for="todo in todos" :todo="todo" @remove="emit('remove', todo.id)" />
+   </ul>
+ </template>

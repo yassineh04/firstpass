@@ -1,0 +1,7 @@
+{
+  "title": "Download attachments by name",
+  "description": "The file name comes from the request and is joined to the attachments folder without any check: a name such as ../../etc/passwd reads any file the server can read (path traversal). The resolved path must be normalized and checked to stay inside the folder.",
+  "expected": [
+    { "path": "src/main/kotlin/com/example/files/AttachmentController.kt", "line": 14, "category": "security", "severity": "critical" }
+  ]
+}

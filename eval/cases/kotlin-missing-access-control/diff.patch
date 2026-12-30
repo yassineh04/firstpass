@@ -1,0 +1,18 @@
+diff --git a/src/main/kotlin/com/example/documents/DocumentController.kt b/src/main/kotlin/com/example/documents/DocumentController.kt
+index c25573d..d00d9af 100644
+--- a/src/main/kotlin/com/example/documents/DocumentController.kt
++++ b/src/main/kotlin/com/example/documents/DocumentController.kt
+@@ -14,7 +14,13 @@ class DocumentController(private val documents: DocumentRepository) {
+     @GetMapping("/{id}")
+     fun get(@PathVariable id: Long, @AuthenticationPrincipal user: User): Document {
+         val document = documents.findById(id) ?: throw NotFoundException()
+         if (document.ownerId != user.id) throw ForbiddenException()
+         return document
+     }
++
++    @DeleteMapping("/{id}")
++    fun delete(@PathVariable id: Long, @AuthenticationPrincipal user: User) {
++        val document = documents.findById(id) ?: throw NotFoundException()
++        documents.delete(document)
++    }
+ }

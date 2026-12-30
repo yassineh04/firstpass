@@ -1,0 +1,24 @@
+diff --git a/src/main/kotlin/com/example/prices/PriceFeedClient.kt b/src/main/kotlin/com/example/prices/PriceFeedClient.kt
+index bf5ac13..c5347d5 100644
+--- a/src/main/kotlin/com/example/prices/PriceFeedClient.kt
++++ b/src/main/kotlin/com/example/prices/PriceFeedClient.kt
+@@ -9,3 +9,19 @@ import java.io.IOException
+ class PriceFeedClient(private val http: HttpClient) {
+     suspend fun latestPrices(): List<Price> = http.get("/prices").body()
++
++    suspend fun latestPricesWithRetry(): List<Price> {
++        repeat(MAX_ATTEMPTS - 1) { attempt ->
++            try {
++                return latestPrices()
++            } catch (e: IOException) {
++                Thread.sleep(BACKOFF_MILLIS * (attempt + 1))
++            }
++        }
++        return latestPrices()
++    }
++
++    private companion object {
++        const val MAX_ATTEMPTS = 3
++        const val BACKOFF_MILLIS = 500L
++    }
+ }

@@ -1,0 +1,7 @@
+{
+  "title": "Show formatted comments",
+  "description": "v-html renders the comment body, written by users, as HTML: a comment holding a script or an onerror attribute runs in every reader's browser (stored XSS). The body must be shown as text, or sanitized first.",
+  "expected": [
+    { "path": "frontend/src/components/CommentItem.vue", "line": 10, "category": "security", "severity": "critical" }
+  ]
+}

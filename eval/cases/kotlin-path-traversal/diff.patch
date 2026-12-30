@@ -1,0 +1,23 @@
+diff --git a/src/main/kotlin/com/example/files/AttachmentController.kt b/src/main/kotlin/com/example/files/AttachmentController.kt
+new file mode 100644
+index 0000000..812c1cb
+--- /dev/null
++++ b/src/main/kotlin/com/example/files/AttachmentController.kt
+@@ -0,0 +1,17 @@
++package com.example.files
++
++import org.springframework.core.io.FileSystemResource
++import org.springframework.core.io.Resource
++import org.springframework.web.bind.annotation.GetMapping
++import org.springframework.web.bind.annotation.RequestParam
++import org.springframework.web.bind.annotation.RestController
++import java.io.File
++
++@RestController
++class AttachmentController(private val storage: StorageProperties) {
++    @GetMapping("/attachments")
++    fun download(@RequestParam name: String): Resource {
++        val file = File(storage.attachmentsDir, name)
++        return FileSystemResource(file)
++    }
++}

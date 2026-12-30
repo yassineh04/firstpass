@@ -1,0 +1,20 @@
+diff --git a/src/main/java/com/example/subscriptions/Proration.java b/src/main/java/com/example/subscriptions/Proration.java
+index 0831e15..a8d8573 100644
+--- a/src/main/java/com/example/subscriptions/Proration.java
++++ b/src/main/java/com/example/subscriptions/Proration.java
+@@ -9,3 +9,15 @@ public final class Proration {
+     private Proration() {
+     }
++
++    /** The credit for the days of the current period left unused when the plan changes on {@code changeDate}. */
++    public static BigDecimal unusedCredit(BigDecimal periodPrice, LocalDate periodStart, LocalDate periodEnd, LocalDate changeDate) {
++        long periodDays = ChronoUnit.DAYS.between(periodStart, periodEnd);
++        long unusedDays = ChronoUnit.DAYS.between(changeDate, periodEnd);
++        if (periodDays <= 0 || unusedDays <= 0) {
++            return BigDecimal.ZERO;
++        }
++        return periodPrice
++                .multiply(BigDecimal.valueOf(Math.min(unusedDays, periodDays)))
++                .divide(BigDecimal.valueOf(periodDays), 2, RoundingMode.HALF_EVEN);
++    }
+ }

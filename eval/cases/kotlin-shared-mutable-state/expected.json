@@ -1,0 +1,7 @@
+{
+  "title": "Extract the checkout total into a function",
+  "description": "The cart of the current request is kept in a field of a Spring singleton. Two checkouts at the same time overwrite each other's cart: a receipt can get the id and total of another customer's cart. The cart must stay a parameter.",
+  "expected": [
+    { "path": "src/main/kotlin/com/example/checkout/CheckoutService.kt", "line": 12, "category": "bug", "severity": "major" }
+  ]
+}

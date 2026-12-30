@@ -1,0 +1,19 @@
+diff --git a/src/main/java/com/example/billing/InvoiceMailer.java b/src/main/java/com/example/billing/InvoiceMailer.java
+index 5b6c8eb..045cc7b 100644
+--- a/src/main/java/com/example/billing/InvoiceMailer.java
++++ b/src/main/java/com/example/billing/InvoiceMailer.java
+@@ -14,5 +14,14 @@ public class InvoiceMailer {
+     public InvoiceMailer(MailClient mail, InvoiceRepository invoices) {
+         this.mail = mail;
+         this.invoices = invoices;
+     }
++
++    public void send(Invoice invoice) {
++        try {
++            mail.send(invoice.customerEmail(), "Your invoice " + invoice.number(), invoice.toPdf());
++        } catch (IOException e) {
++        }
++        invoice.markSent();
++        invoices.save(invoice);
++    }
+ }
