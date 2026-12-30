@@ -159,7 +159,7 @@ cd backend
 
 Settings come from environment variables first, then from `.env`. With `--provider gemini`, Groq is used as a fallback when `GROQ_API_KEY` is set. Use `--output review.json` to write the result to a UTF-8 file, which keeps accented characters intact in Windows consoles.
 
-To measure review quality on the cases with known problems in [eval/](eval/README.md), run `./gradlew -q :eval:run --args="eval --provider gemini"`. It reports precision, recall and noise in `eval/results/<date>-<model>.md`.
+To measure review quality on the 30 cases with known problems in [eval/](eval/README.md), run `./gradlew -q :eval:run --args="eval --provider gemini"`. It reports precision, recall and noise in `eval/results/<date>-<model>.md`, with a JSON summary beside it, and compares them with the previous run on the cases both runs have: the command fails when precision dropped. The *Evaluation* workflow ([.github/workflows/eval.yml](.github/workflows/eval.yml)) runs the same command on GitHub. It is started by hand from the Actions tab, and can post the results as a comment on a pull request.
 
 ### Frontend
 
